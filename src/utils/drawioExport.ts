@@ -785,7 +785,7 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
     case 'fig10_uml_classes': {
       const nodes: DrawioNode[] = [
         { id: 'pkg1', label: 'Клиенты и ТС', x: 14, y: 14, w: 228, h: 486, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
-        { id: 'pkg2', label: 'Запись и заказы', x: 266, y: 14, w: 566, h: 486, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
+        { id: 'pkg2', label: 'Запись и заказы', x: 256, y: 14, w: 582, h: 486, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
         { id: 'pkg3', label: 'Каталог и посты', x: 912, y: 14, w: 250, h: 486, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
         { id: 'pkg4', label: 'Касса, склад и расчёты', x: 14, y: 522, w: 1148, h: 298, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
         ...UML_ENTITIES.map((e) => ({
@@ -809,7 +809,8 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
         label: `${r.fromCard}:${r.toCard} ${r.label}`,
         endArrow: 'none',
         waypoints: r.waypoints,
-        labelDy: r.from === 'ent_order_line' && r.to === 'ent_accrual' ? 68 : r.from === 'ent_post' && r.to === 'ent_order' ? -14 : undefined,
+        labelDx: r.labelDx,
+        labelDy: r.labelDy,
         startDiamond: r.kind === 'comp' ? 'filled' : r.kind === 'aggr' ? 'empty' : undefined,
       }));
       return { name: '10. UML-диаграмма классов', width: 1178, height: 836, nodes, edges };

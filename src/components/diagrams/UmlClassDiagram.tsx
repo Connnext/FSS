@@ -5,7 +5,7 @@ import { DiagramToolbar } from '../DiagramToolbar';
 
 const PKG_BOXES = [
   { name: 'Клиенты и ТС', x: 14, y: 14, w: 228, h: 486 },
-  { name: 'Запись и заказы', x: 266, y: 14, w: 566, h: 486 },
+  { name: 'Запись и заказы', x: 256, y: 14, w: 582, h: 486 },
   { name: 'Каталог и посты', x: 912, y: 14, w: 250, h: 486 },
   { name: 'Касса, склад и расчёты', x: 14, y: 522, w: 1148, h: 298 },
 ];
@@ -106,8 +106,8 @@ export function UmlClassDiagram() {
               const pts: [number, number][] = [[p1x, p1y], ...(rel.waypoints ?? []), [p2x, p2y]];
               const d = pts.map(([px, py], pi) => `${pi === 0 ? 'M' : 'L'} ${px} ${py}`).join(' ');
               const midIdx = Math.floor(pts.length / 2);
-              const mx = (pts[midIdx - 1][0] + pts[midIdx][0]) / 2;
-              const my = (pts[midIdx - 1][1] + pts[midIdx][1]) / 2;
+              const mx = (pts[midIdx - 1][0] + pts[midIdx][0]) / 2 + (rel.labelDx ?? 0);
+              const my = (pts[midIdx - 1][1] + pts[midIdx][1]) / 2 + (rel.labelDy ?? 0);
               const markerStart =
                 rel.kind === 'comp' ? 'url(#plComp)' : rel.kind === 'aggr' ? 'url(#plAggr)' : undefined;
               return (

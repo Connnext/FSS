@@ -1426,7 +1426,7 @@ export const UML_ENTITIES: UmlEntity[] = [
     attributes: ['+id: Integer {PK}', '-записьId: Integer {FK}', '-исходныйЗаказId: Int {FK}', '+автоId: Integer {FK}', '+постId: Integer {FK}', '-мойщикId: Integer {FK}', '+тип: осн|перемойка', '+статус: String', '+итогоСтоимость: Dec'],
     note: 'Перемойка (С3) — отдельный ЗаказНаряд со ссылкой исходныйЗаказId и ценой 0. Все услуги выполняются последовательно на одном посту одним мойщиком.',
     usedInScenarios: ['c1', 'c2', 'c3', 'c6'],
-    x: 284, y: 228, w: 220,
+    x: 294, y: 228, w: 220,
   },
   {
     id: 'ent_order_line',
@@ -1434,7 +1434,7 @@ export const UML_ENTITIES: UmlEntity[] = [
     pkg: 'Запись и заказы',
     attributes: ['+id: Integer {PK}', '+заказId: Integer {FK}', '+версияУслугиId: Int {FK}', '+ценаСнимок: Decimal', '+нормаСнимок: Decimal'],
     usedInScenarios: ['c1', 'c2', 'c3'],
-    x: 582, y: 228, w: 230,
+    x: 592, y: 228, w: 230,
   },
   {
     id: 'ent_employee',
@@ -1442,7 +1442,7 @@ export const UML_ENTITIES: UmlEntity[] = [
     pkg: 'Запись и заказы',
     attributes: ['+id: Integer {PK}', '+фио: String', '+роль: Enum'],
     usedInScenarios: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'],
-    x: 582, y: 392, w: 204,
+    x: 608, y: 396, w: 204,
   },
 
   // Package: Касса, склад и расчёты
@@ -1496,14 +1496,26 @@ export const UML_RELATIONS: UmlRelation[] = [
   { from: 'ent_booking', to: 'ent_booking_line', fromCard: '1', toCard: '1..*', label: 'состав', kind: 'comp', explanation: 'Онлайн-запись хранит выбранные услуги и снимки их параметров (цена, длительность, норма) до приезда клиента.' },
   { from: 'ent_service_ver', to: 'ent_booking_line', fromCard: '1', toCard: '0..*', label: 'снимок', kind: 'assoc', explanation: 'Каждая позиция записи привязана к версии услуги, действующей на момент оформления онлайн-записи.', waypoints: [[902, 210], [902, 108]] },
   { from: 'ent_booking', to: 'ent_order', fromCard: '0..1', toCard: '0..1', label: 'основание', kind: 'assoc', explanation: 'Запись при приезде превращается в заказ-наряд (а при визите без записи создаётся сразу).' },
+  {
+    from: 'ent_order',
+    to: 'ent_order',
+    fromCard: '0..1',
+    toCard: '0..*',
+    label: 'перемойка',
+    kind: 'assoc',
+    explanation: 'Заказ-наряд перемойки ссылается на исходный заказ-наряд через исходныйЗаказId (С3): система находит исходный заказ, получает из его «ПозицияЗаказа» прежние «ВерсияУслуги» (нормы расхода материалов) и фиксирует их в позициях перемойки.',
+    waypoints: [[272, 354], [272, 424], [330, 424]],
+    labelDx: 8,
+    labelDy: 34,
+  },
   { from: 'ent_order', to: 'ent_order_line', fromCard: '1', toCard: '1..*', label: 'состав', kind: 'comp', explanation: 'В один заказ-наряд может входить одна или несколько услуг.' },
   { from: 'ent_service', to: 'ent_service_ver', fromCard: '1', toCard: '1..*', label: 'версии', kind: 'comp', explanation: 'Все изменения цены, времени, нормы и % начисления хранятся отдельными версиями.' },
   { from: 'ent_service_ver', to: 'ent_order_line', fromCard: '1', toCard: '0..*', label: 'снимок', kind: 'assoc', explanation: 'Строка заказа фиксирует именно ту версию, которая действовала при оформлении.' },
-  { from: 'ent_post', to: 'ent_order', fromCard: '1', toCard: '0..*', label: 'выполняется', kind: 'assoc', explanation: 'Каждый заказ-наряд назначается на один из 4 постов.', waypoints: [[870, 420], [870, 360], [540, 360]] },
-  { from: 'ent_employee', to: 'ent_order', fromCard: '0..1', toCard: '0..*', label: 'выполняет', kind: 'assoc', explanation: 'В MVP на весь заказ-наряд назначается один мойщик (услуги выполняются последовательно).', waypoints: [[540, 430], [540, 376]] },
-  { from: 'ent_order', to: 'ent_payment', fromCard: '1', toCard: '0..1', label: 'оплата', kind: 'assoc', explanation: 'Обычный заказ оплачивается один раз; у перемойки оплата отсутствует (0 ₽).' },
-  { from: 'ent_shift', to: 'ent_payment', fromCard: '1', toCard: '0..*', label: 'в смене', kind: 'aggr', explanation: 'Все оплаты относятся к открытой кассовой смене.' },
-  { from: 'ent_order_line', to: 'ent_accrual', fromCard: '1', toCard: '0..1', label: 'расчёт', kind: 'assoc', explanation: 'По каждой выполненной услуге рассчитывается отдельное начисление мойщику.', waypoints: [[846, 279], [846, 542], [720, 542]] },
+  { from: 'ent_post', to: 'ent_order', fromCard: '1', toCard: '0..*', label: 'выполняется', kind: 'assoc', explanation: 'Каждый заказ-наряд назначается на один из 4 постов.', waypoints: [[872, 420], [872, 356], [552, 356]], labelDx: -120, labelDy: -14 },
+  { from: 'ent_employee', to: 'ent_order', fromCard: '0..1', toCard: '0..*', label: 'выполняет', kind: 'assoc', explanation: 'В MVP на весь заказ-наряд назначается один мойщик (услуги выполняются последовательно).', waypoints: [[550, 430], [550, 376]], labelDx: -8, labelDy: 24 },
+  { from: 'ent_order', to: 'ent_payment', fromCard: '1', toCard: '0..1', label: 'оплата', kind: 'assoc', explanation: 'Обычный заказ оплачивается один раз; у перемойки оплата отсутствует (0 ₽).', labelDx: 10 },
+  { from: 'ent_shift', to: 'ent_payment', fromCard: '1', toCard: '0..*', label: 'в смене', kind: 'aggr', explanation: 'Все оплаты относятся к открытой кассовой смене.', labelDx: -8 },
+  { from: 'ent_order_line', to: 'ent_accrual', fromCard: '1', toCard: '0..1', label: 'расчёт', kind: 'assoc', explanation: 'По каждой выполненной услуге рассчитывается отдельное начисление мойщику.', waypoints: [[856, 279], [856, 542], [720, 542]], labelDy: 66 },
   { from: 'ent_material', to: 'ent_stock_op', fromCard: '1', toCard: '0..*', label: 'движение', kind: 'comp', explanation: 'Поступления, списания по нормам и корректировки инвентаризации фиксируются журналом операций; заказId = NULL для поступлений и инвентаризации.' },
 ];
 

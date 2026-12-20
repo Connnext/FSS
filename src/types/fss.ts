@@ -192,6 +192,8 @@ export interface UmlRelation {
   kind: 'assoc' | 'comp' | 'aggr' | 'inherit';
   explanation: string;
   waypoints?: [number, number][];
+  labelDx?: number;
+  labelDy?: number;
 }
 
 export interface StateNode {
