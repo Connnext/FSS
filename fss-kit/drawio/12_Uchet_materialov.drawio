@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-20T04:41:53.050Z" agent="AutoMoyka FSS" version="24.7.0">
+  <diagram id="12._Учёт_расходных_материалов" name="12. Учёт расходных материалов">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="440" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="s0" value="" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1A1916;strokeColor=#1A1916;fontColor=#1A1916;fontSize=11;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="372" y="14" width="16" height="16" as="geometry" /></mxCell>
+        <mxCell id="s1" value="На складе (доступно)&lt;br&gt;учётный остаток" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2F7D8F;fontColor=#1A1916;fontSize=11;fontStyle=1;strokeWidth=1.5;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="250" y="64" width="260" height="60" as="geometry" /></mxCell>
+        <mxCell id="s2" value="Списано по норме&lt;br&gt;по версии услуги заказа" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#DDF3F7;strokeColor=#2F7D8F;fontColor=#1A1916;fontSize=11;fontStyle=1;strokeWidth=1.5;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="250" y="178" width="260" height="60" as="geometry" /></mxCell>
+        <mxCell id="s3" value="Недостача / перерасход&lt;br&gt;в отчётах владельца (С6)" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;fontColor=#1A1916;fontSize=11;fontStyle=1;strokeWidth=1.4;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="250" y="294" width="260" height="60" as="geometry" /></mxCell>
+        <mxCell id="a0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Поступление (С5)"><mxGeometry relative="1" as="geometry"><mxPoint x="380" y="30" as="sourcePoint" /><mxPoint x="380" y="64" as="targetPoint" /></mxGeometry></mxCell>
+        <mxCell id="a1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Завершение заказа (С1, С2)"><mxGeometry relative="1" as="geometry"><mxPoint x="380" y="124" as="sourcePoint" /><mxPoint x="380" y="178" as="targetPoint" /></mxGeometry></mxCell>
+        <mxCell id="a2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Перемойка (С3, 0 ₽)"><mxGeometry relative="1" as="geometry"><mxPoint x="250" y="94" as="sourcePoint" /><mxPoint x="250" y="208" as="targetPoint" /><Array as="points"><mxPoint x="112" y="94" /><mxPoint x="112" y="208" /></Array></mxGeometry></mxCell>
+        <mxCell id="a3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Излишек инвент. (С5)"><mxGeometry relative="1" as="geometry"><mxPoint x="510" y="208" as="sourcePoint" /><mxPoint x="510" y="94" as="targetPoint" /><Array as="points"><mxPoint x="642" y="208" /><mxPoint x="642" y="94" /></Array></mxGeometry></mxCell>
+        <mxCell id="a4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Расхождение (С5)"><mxGeometry relative="1" as="geometry"><mxPoint x="380" y="238" as="sourcePoint" /><mxPoint x="380" y="294" as="targetPoint" /></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

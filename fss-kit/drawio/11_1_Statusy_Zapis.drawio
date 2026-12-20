@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-20T04:41:52.629Z" agent="AutoMoyka FSS" version="24.7.0">
+  <diagram id="Состояния:_Запись" name="Состояния: Запись">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="295" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="start_b" value="Начало" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#2F7D8F;fontColor=#1A1916;fontSize=11;fontStyle=1;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="43" y="99" width="84" height="42" as="geometry" /></mxCell>
+        <mxCell id="confirmed" value="Подтверждена" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2F7D8F;fontColor=#1A1916;fontSize=11;fontStyle=1;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="234" y="90" width="132" height="60" as="geometry" /></mxCell>
+        <mxCell id="arrived" value="Преобразована в заказ" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#DDF3F7;strokeColor=#2F7D8F;fontColor=#1A1916;fontSize=11;fontStyle=1;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="494" y="45" width="132" height="60" as="geometry" /></mxCell>
+        <mxCell id="cancelled" value="Отменена / неявка" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#2F7D8F;fontColor=#1A1916;fontSize=11;fontStyle=1;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="494" y="145" width="132" height="60" as="geometry" /></mxCell>
+        <mxCell id="tb1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Слот свободен при повторной проверке; запись сохранена" source="start_b" target="confirmed"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="tb2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Администратор оформил заказ-наряд по записи" source="confirmed" target="arrived"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="tb3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Отмена или неявка — слот освобождается" source="confirmed" target="cancelled"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

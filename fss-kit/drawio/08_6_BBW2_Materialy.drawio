@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-20T04:41:50.729Z" agent="AutoMoyka FSS" version="24.7.0">
+  <diagram id="8.6_BBW_2_—_Учёт_расходных_материалов" name="8.6 BBW 2 — Учёт расходных материалов">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="940" pageHeight="410" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="f" value="6. BBW — Учёт расходных материалов" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;spacingTop=6;fillColor=#F3F9FB;strokeColor=#4BA3B5;fontColor=#1A1916;fontSize=11;fontStyle=1;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="16" y="12" width="868" height="346" as="geometry" /></mxCell>
+        <mxCell id="in_o" value="Завершённый заказ-наряд&lt;br&gt;(услуги и сохранённые нормы)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#64748B;fontColor=#1A1916;fontSize=10.5;dashed=1;dashPattern=5 4;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="300" y="58" width="300" height="62" as="geometry" /></mxCell>
+        <mxCell id="calc" value="Расчёт расхода материалов" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4BA3B5;fontColor=#1A1916;fontSize=11;fontStyle=1;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="300" y="160" width="300" height="64" as="geometry" /></mxCell>
+        <mxCell id="wh" value="Складской учёт материалов" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4BA3B5;fontColor=#1A1916;fontSize=11;fontStyle=1;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="300" y="268" width="300" height="66" as="geometry" /></mxCell>
+        <mxCell id="act_a" value="Администратор" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#FEF3C7;strokeColor=#B45309;fontColor=#1A1916;fontSize=11;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="90" y="238" width="50" height="86" as="geometry" /></mxCell>
+        <mxCell id="out_r" value="В модуль Отчётность&lt;br&gt;(остатки и расхождения)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#64748B;fontColor=#1A1916;fontSize=10;dashed=1;dashPattern=5 4;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="666" y="268" width="190" height="66" as="geometry" /></mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;dashed=1;dashPattern=5 4;endArrow=block;endFill=1" edge="1" parent="1" value="Нормы заказа"><mxGeometry relative="1" as="geometry"><mxPoint x="450" y="120" as="sourcePoint" /><mxPoint x="450" y="160" as="targetPoint" /></mxGeometry></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Расчётное списание"><mxGeometry relative="1" as="geometry"><mxPoint x="450" y="224" as="sourcePoint" /><mxPoint x="450" y="268" as="targetPoint" /></mxGeometry></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;dashed=1;dashPattern=5 4;endArrow=block;endFill=1" edge="1" parent="1" value="Поступления и инвентаризация"><mxGeometry relative="1" as="geometry"><mxPoint x="148" y="294" as="sourcePoint" /><mxPoint x="300" y="294" as="targetPoint" /></mxGeometry></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;dashed=1;dashPattern=5 4;endArrow=block;endFill=1" edge="1" parent="1" value="Свод"><mxGeometry relative="1" as="geometry"><mxPoint x="600" y="301" as="sourcePoint" /><mxPoint x="666" y="301" as="targetPoint" /></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
