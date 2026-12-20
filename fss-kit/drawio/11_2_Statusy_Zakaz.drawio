@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<mxfile host="app.diagrams.net" modified="2026-12-20T04:41:52.769Z" agent="AutoMoyka FSS" version="24.7.0">
+<mxfile host="app.diagrams.net" modified="2026-12-20T04:59:32.807Z" agent="AutoMoyka FSS" version="24.7.0">
   <diagram id="Состояния:_Заказ-наряд" name="Состояния: Заказ-наряд">
     <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="935" pageHeight="305" math="0" shadow="0">
       <root>
@@ -15,7 +15,7 @@
         <mxCell id="to2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Мойщик отметил начало работ" source="created" target="in_work"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
         <mxCell id="to3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Услуги выполнены → расчёт химии и %" source="in_work" target="done"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
         <mxCell id="to4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Оплата и чек внешней кассы" source="done" target="closed"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
-        <mxCell id="to5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Тип = перемойка (оплаты нет)" source="done" target="rewash_done"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="to5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Тип = перемойка (оплата и начисление отсутствуют)" source="done" target="rewash_done"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

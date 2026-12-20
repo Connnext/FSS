@@ -445,12 +445,12 @@ async function buildSectionContent(
       out.push(h2('8.2. Модули системы (BBW, уровень 1)'));
       out.push(...(await diagramBlock(counters, 'fig08_2_bbw1', 'Building Block View (уровень 1): веб-интерфейс и 6 модулей', pngCache)));
       out.push(h2('8.3. Декомпозиция модулей (BBW, уровень 2)'));
-      out.push(...(await diagramBlock(counters, 'fig08_3_bbw2_client', 'BBW 2: Клиентское обслуживание', pngCache)));
-      out.push(...(await diagramBlock(counters, 'fig08_4_bbw2_planning', 'BBW 2: Планирование и распределение работ', pngCache)));
-      out.push(...(await diagramBlock(counters, 'fig08_5_bbw2_orders', 'BBW 2: Управление заказами и выполнением', pngCache)));
-      out.push(...(await diagramBlock(counters, 'fig08_6_bbw2_materials', 'BBW 2: Учёт расходных материалов', pngCache)));
-      out.push(...(await diagramBlock(counters, 'fig08_7_bbw2_finance', 'BBW 2: Финансовый учёт', pngCache)));
-      out.push(...(await diagramBlock(counters, 'fig08_8_bbw2_reports', 'BBW 2: Отчётность', pngCache)));
+      out.push(...(await diagramBlock(counters, 'fig08_3_bbw2_client', 'BBW 2 (модуль 1): Клиентское обслуживание', pngCache)));
+      out.push(...(await diagramBlock(counters, 'fig08_4_bbw2_planning', 'BBW 2 (модуль 2): Планирование и распределение работ', pngCache)));
+      out.push(...(await diagramBlock(counters, 'fig08_5_bbw2_orders', 'BBW 2 (модуль 3): Управление заказами и выполнением', pngCache)));
+      out.push(...(await diagramBlock(counters, 'fig08_6_bbw2_materials', 'BBW 2 (модуль 4): Учёт расходных материалов', pngCache)));
+      out.push(...(await diagramBlock(counters, 'fig08_7_bbw2_finance', 'BBW 2 (модуль 5): Финансовый учёт', pngCache)));
+      out.push(...(await diagramBlock(counters, 'fig08_8_bbw2_reports', 'BBW 2 (модуль 6): Отчётность', pngCache)));
       out.push(h2('8.4. Ответственность и интерфейсы модулей'));
       out.push(
         ...makeTable(
@@ -555,7 +555,7 @@ async function buildSectionContent(
       out.push(
         ...makeTable(
           counters,
-          'Примеры исправлений закрытой смены через дельта-проводки',
+          'Примеры исправлений закрытой смены через дельта-проводки (неизменяемость истории; для базового MVP достаточно обычной оплаты, закрытия смены и журнала операций)',
           ['Дата факта', 'Дата рег.', 'Период', 'Событие', 'Дельта'],
           DELTA_EXAMPLES.map((d) => [d.factDate, d.regDate, d.period, d.event, d.delta]),
           [16, 16, 18, 34, 16]
