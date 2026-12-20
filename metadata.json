@@ -1,0 +1,6 @@
+{
+  "name": "Автоматизация автомойки — First System Sketch",
+  "description": "Интерактивный архитектурный набросок системы (First System Sketch) для темы 67 «Автоматизация работы автомойки» по методологии Л3–Л6 МАИ: ArchiMate, UML, диаграммы состояний, учётная машина и план внедрения.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
