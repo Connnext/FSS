@@ -191,6 +191,7 @@ export interface UmlRelation {
   label: string;
   kind: 'assoc' | 'comp' | 'aggr' | 'inherit';
   explanation: string;
+  waypoints?: [number, number][];
 }
 
 export interface StateNode {
@@ -208,6 +209,8 @@ export interface StateTransition {
   to: string;
   trigger: string;
   caption: string;
+  diagramLabel?: string;
+  labelDy?: number;
   guard?: string;
   action?: string;
   scenario: string;

@@ -4,10 +4,10 @@ import type { UmlEntity } from '../../types/fss';
 import { DiagramToolbar } from '../DiagramToolbar';
 
 const PKG_BOXES = [
-  { name: 'Клиенты и ТС', x: 12, y: 12, w: 218, h: 386 },
-  { name: 'Запись и заказы', x: 244, y: 12, w: 480, h: 386 },
-  { name: 'Каталог и посты', x: 730, y: 12, w: 238, h: 386 },
-  { name: 'Касса, склад и расчёты', x: 12, y: 408, w: 956, h: 256 },
+  { name: 'Клиенты и ТС', x: 14, y: 14, w: 228, h: 486 },
+  { name: 'Запись и заказы', x: 266, y: 14, w: 566, h: 486 },
+  { name: 'Каталог и посты', x: 912, y: 14, w: 250, h: 486 },
+  { name: 'Касса, склад и расчёты', x: 14, y: 522, w: 1148, h: 298 },
 ];
 
 export function UmlClassDiagram() {
@@ -17,10 +17,11 @@ export function UmlClassDiagram() {
 
   const getHeight = (e: UmlEntity) => 34 + e.attributes.length * 13.5 + (e.stereotype ? 12 : 0);
 
-  const getCenter = (id: string) => {
+  const getRect = (id: string) => {
     const e = UML_ENTITIES.find((item) => item.id === id);
-    if (!e) return { x: 0, y: 0 };
-    return { x: e.x + e.w / 2, y: e.y + getHeight(e) / 2 };
+    if (!e) return { x: 0, y: 0, w: 0, h: 0, cx: 0, cy: 0 };
+    const h = getHeight(e);
+    return { x: e.x, y: e.y, w: e.w, h, cx: e.x + e.w / 2, cy: e.y + h / 2 };
   };
 
   return (
@@ -47,7 +48,7 @@ export function UmlClassDiagram() {
         </div>
 
         <div className="diagram-scroll overflow-x-auto">
-          <svg data-diagram-id="fig10_uml_classes" viewBox="0 0 980 676" className="min-w-[820px] w-full" role="img" aria-label="UML-диаграмма классов автомойки">
+          <svg data-diagram-id="fig10_uml_classes" viewBox="0 0 1178 836" className="min-w-[880px] w-full" role="img" aria-label="UML-диаграмма классов автомойки">
             <defs>
               <marker id="plComp" viewBox="0 0 12 8" refX="1" refY="4" markerWidth="10" markerHeight="7" orient="auto">
                 <path d="M 1 4 L 6 1 L 11 4 L 6 7 z" fill="#1E293B" />
@@ -70,16 +71,49 @@ export function UmlClassDiagram() {
 
             {/* Relations */}
             {UML_RELATIONS.map((rel, idx) => {
-              const p1 = getCenter(rel.from);
-              const p2 = getCenter(rel.to);
-              const mx = (p1.x + p2.x) / 2;
-              const my = (p1.y + p2.y) / 2;
+              const s = getRect(rel.from);
+              const t = getRect(rel.to);
+              const firstWp = rel.waypoints?.[0];
+              const lastWp = rel.waypoints?.[rel.waypoints.length - 1];
+              const ref1X = firstWp ? firstWp[0] : t.cx;
+              const ref1Y = firstWp ? firstWp[1] : t.cy;
+              const d1x = ref1X - s.cx;
+              const d1y = ref1Y - s.cy;
+              let p1x = s.cx;
+              let p1y = s.cy;
+              if (Math.abs(d1x) > Math.abs(d1y)) {
+                p1x = d1x > 0 ? s.x + s.w : s.x;
+                p1y = Math.max(s.y + 8, Math.min(s.y + s.h - 8, ref1Y));
+              } else {
+                p1y = d1y > 0 ? s.y + s.h : s.y;
+                p1x = Math.max(s.x + 12, Math.min(s.x + s.w - 12, ref1X));
+              }
+
+              const ref2X = lastWp ? lastWp[0] : s.cx;
+              const ref2Y = lastWp ? lastWp[1] : s.cy;
+              const d2x = ref2X - t.cx;
+              const d2y = ref2Y - t.cy;
+              let p2x = t.cx;
+              let p2y = t.cy;
+              if (Math.abs(d2x) > Math.abs(d2y)) {
+                p2x = d2x > 0 ? t.x + t.w : t.x;
+                p2y = Math.max(t.y + 8, Math.min(t.y + t.h - 8, ref2Y));
+              } else {
+                p2y = d2y > 0 ? t.y + t.h : t.y;
+                p2x = Math.max(t.x + 12, Math.min(t.x + t.w - 12, ref2X));
+              }
+
+              const pts: [number, number][] = [[p1x, p1y], ...(rel.waypoints ?? []), [p2x, p2y]];
+              const d = pts.map(([px, py], pi) => `${pi === 0 ? 'M' : 'L'} ${px} ${py}`).join(' ');
+              const midIdx = Math.floor(pts.length / 2);
+              const mx = (pts[midIdx - 1][0] + pts[midIdx][0]) / 2;
+              const my = (pts[midIdx - 1][1] + pts[midIdx][1]) / 2;
               const markerStart =
                 rel.kind === 'comp' ? 'url(#plComp)' : rel.kind === 'aggr' ? 'url(#plAggr)' : undefined;
               return (
                 <g key={idx}>
-                  <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke="#334155" strokeWidth={1.1} markerStart={markerStart} />
-                  <rect x={mx - 22} y={my - 7} width={44} height={13} rx={2} fill="#FFFFFF" fillOpacity={0.92} />
+                  <path d={d} fill="none" stroke="#334155" strokeWidth={1.1} markerStart={markerStart} />
+                  <rect x={mx - 23} y={my - 7} width={46} height={13} rx={2} fill="#FFFFFF" fillOpacity={0.95} />
                   <text x={mx} y={my + 2.5} textAnchor="middle" fontSize={8.5} fill="#334155" fontFamily="IBM Plex Mono, monospace">
                     {rel.fromCard}:{rel.toCard}
                   </text>

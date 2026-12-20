@@ -548,12 +548,12 @@ export const DOMAIN_TERMS: DomainTerm[] = [
   },
   {
     term: 'Слот',
-    meaning: 'Непрерывный временной интервал на одном конкретном посту, выделенный на суммарную длительность всех услуг записи или заказа. Не должен пересекаться с другим занятым интервалом.',
+    meaning: 'Непрерывный временной интервал на одном конкретном посту, выделенный на суммарную длительность всех услуг записи или заказа (услуги выполняются последовательно на одном посту одним мойщиком). Не должен пересекаться с другим занятым интервалом.',
     usedIn: 'С1–С3, Расписание',
   },
   {
     term: 'Заказ-наряд',
-    meaning: 'Документ об автомобиле, выбранных услугах, их стоимости, назначенном посте и мойщике. Служит основанием для учёта работ, списания химии и начислений.',
+    meaning: 'Документ об автомобиле, выбранных услугах (выполняемых последовательно на одном посту одним мойщиком), их стоимости, назначенном посте и мойщике. Служит основанием для учёта работ, списания химии и начислений.',
     usedIn: 'С1–С6, Статусы, Учёт',
   },
   {
@@ -613,9 +613,9 @@ export const DOMAIN_TERMS: DomainTerm[] = [
 ];
 
 export const MVP_IN_LIST = [
-  'Онлайн-запись клиентов на одну или несколько услуг (один непрерывный интервал на одном посту) и приём автомобилей без предварительной записи.',
+  'Онлайн-запись клиентов на одну или несколько услуг (выполняются последовательно на одном посту одним мойщиком в одном непрерывном интервале) и приём автомобилей без предварительной записи.',
   'Просмотр администратором занятости 4 постов и планируемого времени их освобождения.',
-  'Создание заказ-нарядов (автомобиль, услуги, пост, мойщик) и фиксация начала/завершения работ.',
+  'Создание заказ-нарядов (автомобиль, услуги, пост, один мойщик на заказ) и фиксация начала/завершения работ.',
   'Оформление перемоек по претензиям клиентов с сохранением связи с первоначальным заказом.',
   'Регистрация оплаты (наличные, карта, СБП) и фиксация данных чека внешней онлайн-кассы.',
   'Открытие и закрытие кассовых смен с учётом поступлений и сверкой наличных денежных средств.',
@@ -742,7 +742,7 @@ export const SCENARIOS: ScenarioItem[] = [
     precondition: 'Открыта кассовая смена; в каталоге действуют актуальные версии услуг; на одном из 4 постов есть непрерывный свободный слот.',
     result: 'Автомобиль обслужен, материалы списаны по нормам версии заказа, начисление рассчитано, оплата и чек зафиксированы в смене.',
     altNote: 'Альтернатива к шагу 4: если выбранный интервал стал занят при повторной проверке, запись не создаётся и клиенту показываются обновлённые слоты. Альтернатива к шагу 6: если клиент отменил запись или не прибыл, администратор переводит запись в состояние «Отменена / неявка», а зарезервированный слот освобождается.',
-    entities: ['ent_client', 'ent_vehicle', 'ent_plate', 'ent_post', 'ent_service', 'ent_service_ver', 'ent_booking', 'ent_order', 'ent_order_line', 'ent_payment', 'ent_shift', 'ent_accrual', 'ent_stock_op'],
+    entities: ['ent_client', 'ent_vehicle', 'ent_plate', 'ent_post', 'ent_service', 'ent_service_ver', 'ent_booking', 'ent_booking_line', 'ent_order', 'ent_order_line', 'ent_payment', 'ent_shift', 'ent_accrual', 'ent_stock_op'],
     screenIds: ['scr_booking', 'scr_orders', 'scr_washer', 'scr_cash'],
     transitions: ['tb1', 'tb2', 'tb3', 'to1', 'to2', 'to3', 'to4'],
     participants: ['Клиент', 'Веб-приложение', 'Каталог и слоты', 'Онлайн-запись', 'Заказ-наряды', 'Склад и расчёты'],
@@ -999,7 +999,7 @@ export const QUALITY_CONFLICTS: QualityConflict[] = [
   {
     pair: 'Целостность данных VS Производительность',
     decision: 'Приоритет — защита от двойной записи.',
-    mechanism: 'Перед сохранением записи (С1, шаг 4) система повторно проверяет слот внутри транзакции PostgreSQL с ограничением пересечения интервалов — лучше потерять 20 мс, чем посадить 2 машины на 1 пост.',
+    mechanism: 'Перед сохранением записи (С1, шаг 4) система повторно проверяет слот внутри транзакции PostgreSQL с ограничением пересечения интервалов — лучше потратить 20 мс, чем посадить 2 машины на 1 пост.',
   },
   {
     pair: 'Безопасность VS Удобство',
@@ -1313,7 +1313,7 @@ export const DEPLOYMENT_NODES: DeploymentNode[] = [
     kind: 'PostgreSQL 16',
     zone: 'internal',
     specs: '2 vCPU / 4 ГБ ОЗУ, SSD 60 ГБ, ACID-транзакции и ограничения слотов.',
-    artifacts: ['СУБД PostgreSQL', 'База данных автомойки (ОЯ + УЯ)'],
+    artifacts: ['СУБД PostgreSQL', 'База данных автомойки (оперативные документы и учётный журнал)'],
     bbwBlocks: [],
     protocols: 'TCP 5432 (только от VPS приложения)',
     purpose: 'Хранит клиентов, авто, версии услуг, записи, заказ-наряды, смены, склад и регистр операций.',
@@ -1342,7 +1342,7 @@ export const DEPLOYMENT_NODES: DeploymentNode[] = [
   },
 ];
 
-// Clean 15-entity UML model aligned strictly to GorevMA's domain (PlantUML package layout)
+// Clean 16-entity UML model aligned strictly to GorevMA's domain (PlantUML package layout)
 export const UML_ENTITIES: UmlEntity[] = [
   // Package: Клиенты и ТС
   {
@@ -1351,7 +1351,7 @@ export const UML_ENTITIES: UmlEntity[] = [
     pkg: 'Клиенты и ТС',
     attributes: ['+id: Integer {PK}', '+телефон: String {AK}', '-имя: String'],
     usedInScenarios: ['c1', 'c2'],
-    x: 24, y: 40, w: 190,
+    x: 28, y: 50, w: 200,
   },
   {
     id: 'ent_vehicle',
@@ -1360,7 +1360,7 @@ export const UML_ENTITIES: UmlEntity[] = [
     attributes: ['+id: Integer {PK}', '+клиентId: Integer {FK}', '-маркаМодель: String'],
     note: 'Госномер не хранится статическим полем — вынесен в «РегистрацияТС» (защита от ошибки Л4).',
     usedInScenarios: ['c1', 'c2'],
-    x: 24, y: 158, w: 190,
+    x: 28, y: 186, w: 200,
   },
   {
     id: 'ent_plate',
@@ -1369,7 +1369,7 @@ export const UML_ENTITIES: UmlEntity[] = [
     stereotype: '<<History>>',
     attributes: ['+id: Integer {PK}', '+автоId: Integer {FK}', '+госномер: String', '+действуетС: Date', '-действуетПо: Date'],
     usedInScenarios: ['c1', 'c2'],
-    x: 24, y: 274, w: 190,
+    x: 28, y: 320, w: 200,
   },
 
   // Package: Каталог и посты
@@ -1379,7 +1379,7 @@ export const UML_ENTITIES: UmlEntity[] = [
     pkg: 'Каталог и посты',
     attributes: ['+id: Integer {PK}', '+название: String', '+активна: Boolean'],
     usedInScenarios: ['c1', 'c2', 'c6'],
-    x: 740, y: 40, w: 205,
+    x: 928, y: 50, w: 218,
   },
   {
     id: 'ent_service_ver',
@@ -1389,7 +1389,7 @@ export const UML_ENTITIES: UmlEntity[] = [
     attributes: ['+id: Integer {PK}', '+услугаId: Integer {FK}', '+цена: Decimal', '+длительностьМин: Int', '+процентМойщика: Dec', '+нормаРасхода: Dec', '+действуетС: Date'],
     note: 'Ключевое решение GorevMA: изменение тарифа создаёт новую запись, не меняя старые заказы.',
     usedInScenarios: ['c1', 'c2', 'c3', 'c6'],
-    x: 740, y: 148, w: 215,
+    x: 928, y: 176, w: 218,
   },
   {
     id: 'ent_post',
@@ -1397,7 +1397,7 @@ export const UML_ENTITIES: UmlEntity[] = [
     pkg: 'Каталог и посты',
     attributes: ['+id: Integer {PK}', '+номер: Integer {AK}', '+статус: String'],
     usedInScenarios: ['c1', 'c2', 'c3'],
-    x: 740, y: 315, w: 205,
+    x: 928, y: 382, w: 218,
   },
 
   // Package: Запись и заказы
@@ -1406,17 +1406,27 @@ export const UML_ENTITIES: UmlEntity[] = [
     name: 'Запись',
     pkg: 'Запись и заказы',
     attributes: ['+id: Integer {PK}', '+клиентId: Integer {FK}', '+автоId: Integer {FK}', '+постId: Integer {FK}', '+начало: Timestamp', '+конец: Timestamp', '+статус: String'],
+    note: 'Состав выбранных услуг и снимки их версий сохраняются в «ПозицияЗаписи» и переносятся в заказ-наряд при приезде (С1, шаг 6).',
     usedInScenarios: ['c1'],
-    x: 265, y: 40, w: 200,
+    x: 284, y: 50, w: 204,
+  },
+  {
+    id: 'ent_booking_line',
+    name: 'ПозицияЗаписи',
+    pkg: 'Запись и заказы',
+    attributes: ['+id: Integer {PK}', '+записьId: Integer {FK}', '+версияУслугиId: Int {FK}', '+ценаСнимок: Decimal', '+длительностьСнимок: Int', '+нормаСнимок: Decimal'],
+    note: 'Фиксирует выбранные услуги и их версии на момент подтверждения онлайн-записи (С1, шаг 4).',
+    usedInScenarios: ['c1'],
+    x: 582, y: 50, w: 230,
   },
   {
     id: 'ent_order',
     name: 'ЗаказНаряд',
     pkg: 'Запись и заказы',
     attributes: ['+id: Integer {PK}', '-записьId: Integer {FK}', '-исходныйЗаказId: Int {FK}', '+автоId: Integer {FK}', '+постId: Integer {FK}', '-мойщикId: Integer {FK}', '+тип: осн|перемойка', '+статус: String', '+итогоСтоимость: Dec'],
-    note: 'Перемойка (С3) — отдельный ЗаказНаряд со ссылкой исходныйЗаказId и ценой 0. Один мойщик на весь заказ.',
+    note: 'Перемойка (С3) — отдельный ЗаказНаряд со ссылкой исходныйЗаказId и ценой 0. Все услуги выполняются последовательно на одном посту одним мойщиком.',
     usedInScenarios: ['c1', 'c2', 'c3', 'c6'],
-    x: 260, y: 205, w: 215,
+    x: 284, y: 228, w: 220,
   },
   {
     id: 'ent_order_line',
@@ -1424,7 +1434,7 @@ export const UML_ENTITIES: UmlEntity[] = [
     pkg: 'Запись и заказы',
     attributes: ['+id: Integer {PK}', '+заказId: Integer {FK}', '+версияУслугиId: Int {FK}', '+ценаСнимок: Decimal', '+нормаСнимок: Decimal'],
     usedInScenarios: ['c1', 'c2', 'c3'],
-    x: 505, y: 195, w: 205,
+    x: 582, y: 228, w: 230,
   },
   {
     id: 'ent_employee',
@@ -1432,7 +1442,7 @@ export const UML_ENTITIES: UmlEntity[] = [
     pkg: 'Запись и заказы',
     attributes: ['+id: Integer {PK}', '+фио: String', '+роль: Enum'],
     usedInScenarios: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'],
-    x: 505, y: 48, w: 200,
+    x: 582, y: 392, w: 204,
   },
 
   // Package: Касса, склад и расчёты
@@ -1442,7 +1452,7 @@ export const UML_ENTITIES: UmlEntity[] = [
     pkg: 'Касса, склад и расчёты',
     attributes: ['+id: Integer {PK}', '+админId: Integer {FK}', '+открытаВ: Timestamp', '-закрытаВ: Timestamp', '+начНаличные: Decimal', '-фактНаличные: Dec', '-комментарий: String', '+статус: String'],
     usedInScenarios: ['c1', 'c2', 'c4', 'c6'],
-    x: 24, y: 430, w: 210,
+    x: 34, y: 568, w: 218,
   },
   {
     id: 'ent_payment',
@@ -1450,7 +1460,7 @@ export const UML_ENTITIES: UmlEntity[] = [
     pkg: 'Касса, склад и расчёты',
     attributes: ['+id: Integer {PK}', '+заказId: Integer {FK}', '+сменаId: Integer {FK}', '+способ: нал|карта|СБП', '+сумма: Decimal', '-номерЧекаККТ: String'],
     usedInScenarios: ['c1', 'c2', 'c4'],
-    x: 262, y: 440, w: 205,
+    x: 332, y: 576, w: 214,
   },
   {
     id: 'ent_accrual',
@@ -1458,7 +1468,7 @@ export const UML_ENTITIES: UmlEntity[] = [
     pkg: 'Касса, склад и расчёты',
     attributes: ['+id: Integer {PK}', '+позицияId: Integer {FK}', '+мойщикId: Integer {FK}', '+сумма: Decimal', '+выплачено: Boolean'],
     usedInScenarios: ['c1', 'c2', 'c3', 'c6'],
-    x: 500, y: 440, w: 205,
+    x: 618, y: 582, w: 204,
   },
   {
     id: 'ent_material',
@@ -1466,15 +1476,16 @@ export const UML_ENTITIES: UmlEntity[] = [
     pkg: 'Касса, склад и расчёты',
     attributes: ['+id: Integer {PK}', '+название: String', '+едИзм: String', '+учётныйОстаток: Dec'],
     usedInScenarios: ['c1', 'c2', 'c3', 'c5'],
-    x: 740, y: 435, w: 210,
+    x: 912, y: 556, w: 234,
   },
   {
     id: 'ent_stock_op',
     name: 'ОперацияСклада',
     pkg: 'Касса, склад и расчёты',
-    attributes: ['+id: Integer {PK}', '+материалId: Integer {FK}', '-заказId: Integer {FK}', '+тип: приход|списание|инв', '+количество: Decimal', '+датаВремя: Timestamp'],
+    attributes: ['+id: Integer {PK}', '+материалId: Integer {FK}', '-заказId: Integer? {FK}', '+тип: приход|списание|инв', '+количество: Decimal', '+датаВремя: Timestamp'],
+    note: 'Поле заказId = NULL для поступлений и инвентаризации (С5).',
     usedInScenarios: ['c1', 'c2', 'c3', 'c5', 'c6'],
-    x: 740, y: 542, w: 210,
+    x: 912, y: 684, w: 234,
   },
 ];
 
@@ -1482,16 +1493,18 @@ export const UML_RELATIONS: UmlRelation[] = [
   { from: 'ent_client', to: 'ent_vehicle', fromCard: '1', toCard: '0..*', label: 'владеет', kind: 'assoc', explanation: 'Один клиент может иметь несколько автомобилей.' },
   { from: 'ent_vehicle', to: 'ent_plate', fromCard: '1', toCard: '1..*', label: 'номера', kind: 'comp', explanation: 'История смены госномеров не разрывает историю обслуживания авто.' },
   { from: 'ent_client', to: 'ent_booking', fromCard: '1', toCard: '0..*', label: 'создаёт', kind: 'assoc', explanation: 'Клиент оформляет предварительные онлайн-записи.' },
+  { from: 'ent_booking', to: 'ent_booking_line', fromCard: '1', toCard: '1..*', label: 'состав', kind: 'comp', explanation: 'Онлайн-запись хранит выбранные услуги и снимки их параметров (цена, длительность, норма) до приезда клиента.' },
+  { from: 'ent_service_ver', to: 'ent_booking_line', fromCard: '1', toCard: '0..*', label: 'снимок', kind: 'assoc', explanation: 'Каждая позиция записи привязана к версии услуги, действующей на момент оформления онлайн-записи.', waypoints: [[902, 210], [902, 108]] },
   { from: 'ent_booking', to: 'ent_order', fromCard: '0..1', toCard: '0..1', label: 'основание', kind: 'assoc', explanation: 'Запись при приезде превращается в заказ-наряд (а при визите без записи создаётся сразу).' },
   { from: 'ent_order', to: 'ent_order_line', fromCard: '1', toCard: '1..*', label: 'состав', kind: 'comp', explanation: 'В один заказ-наряд может входить одна или несколько услуг.' },
   { from: 'ent_service', to: 'ent_service_ver', fromCard: '1', toCard: '1..*', label: 'версии', kind: 'comp', explanation: 'Все изменения цены, времени, нормы и % начисления хранятся отдельными версиями.' },
   { from: 'ent_service_ver', to: 'ent_order_line', fromCard: '1', toCard: '0..*', label: 'снимок', kind: 'assoc', explanation: 'Строка заказа фиксирует именно ту версию, которая действовала при оформлении.' },
-  { from: 'ent_post', to: 'ent_order', fromCard: '1', toCard: '0..*', label: 'выполняется', kind: 'assoc', explanation: 'Каждый заказ-наряд назначается на один из 4 постов.' },
-  { from: 'ent_employee', to: 'ent_order', fromCard: '0..1', toCard: '0..*', label: 'выполняет', kind: 'assoc', explanation: 'В MVP на весь заказ-наряд назначается один мойщик.' },
+  { from: 'ent_post', to: 'ent_order', fromCard: '1', toCard: '0..*', label: 'выполняется', kind: 'assoc', explanation: 'Каждый заказ-наряд назначается на один из 4 постов.', waypoints: [[870, 420], [870, 360], [540, 360]] },
+  { from: 'ent_employee', to: 'ent_order', fromCard: '0..1', toCard: '0..*', label: 'выполняет', kind: 'assoc', explanation: 'В MVP на весь заказ-наряд назначается один мойщик (услуги выполняются последовательно).', waypoints: [[540, 430], [540, 376]] },
   { from: 'ent_order', to: 'ent_payment', fromCard: '1', toCard: '0..1', label: 'оплата', kind: 'assoc', explanation: 'Обычный заказ оплачивается один раз; у перемойки оплата отсутствует (0 ₽).' },
   { from: 'ent_shift', to: 'ent_payment', fromCard: '1', toCard: '0..*', label: 'в смене', kind: 'aggr', explanation: 'Все оплаты относятся к открытой кассовой смене.' },
-  { from: 'ent_order_line', to: 'ent_accrual', fromCard: '1', toCard: '0..1', label: 'расчёт', kind: 'assoc', explanation: 'По каждой выполненной услуге рассчитывается отдельное начисление мойщику.' },
-  { from: 'ent_material', to: 'ent_stock_op', fromCard: '1', toCard: '0..*', label: 'движение', kind: 'comp', explanation: 'Поступления, списания по нормам и корректировки инвентаризации фиксируются журналом операций.' },
+  { from: 'ent_order_line', to: 'ent_accrual', fromCard: '1', toCard: '0..1', label: 'расчёт', kind: 'assoc', explanation: 'По каждой выполненной услуге рассчитывается отдельное начисление мойщику.', waypoints: [[846, 279], [846, 542], [720, 542]] },
+  { from: 'ent_material', to: 'ent_stock_op', fromCard: '1', toCard: '0..*', label: 'движение', kind: 'comp', explanation: 'Поступления, списания по нормам и корректировки инвентаризации фиксируются журналом операций; заказId = NULL для поступлений и инвентаризации.' },
 ];
 
 export const STATE_MACHINES: StateMachineDef[] = [
@@ -1501,15 +1514,15 @@ export const STATE_MACHINES: StateMachineDef[] = [
     description: 'Предварительная онлайн-запись клиента от подтверждения интервала до преобразования в заказ-наряд или отмены.',
     initialState: 'start_b',
     states: [
-      { id: 'start_b', label: 'Начало', kind: 'start', x: 85, y: 120 },
-      { id: 'confirmed', label: 'Подтверждена', kind: 'normal', x: 300, y: 120 },
-      { id: 'arrived', label: 'Преобразована в заказ', kind: 'final', x: 560, y: 75 },
-      { id: 'cancelled', label: 'Отменена / неявка', kind: 'warn', x: 560, y: 175 },
+      { id: 'start_b', label: 'Начало', kind: 'start', x: 74, y: 145 },
+      { id: 'confirmed', label: 'Подтверждена', kind: 'normal', x: 390, y: 145 },
+      { id: 'arrived', label: 'Преобразована\nв заказ', kind: 'final', x: 800, y: 80 },
+      { id: 'cancelled', label: 'Отменена /\nнеявка', kind: 'warn', x: 800, y: 215 },
     ],
     transitions: [
-      { id: 'tb1', from: 'start_b', to: 'confirmed', trigger: 'confirm', caption: 'Слот свободен при повторной проверке; запись сохранена', scenario: 'c1', eventText: 'Клиент выбрал услуги и интервал, система подтвердила запись (С1, шаг 4).' },
-      { id: 'tb2', from: 'confirmed', to: 'arrived', trigger: 'checkIn', caption: 'Администратор оформил заказ-наряд по записи', scenario: 'c1', eventText: 'Автомобиль прибыл, параметры перенесены в заказ-наряд (С1, шаг 6).' },
-      { id: 'tb3', from: 'confirmed', to: 'cancelled', trigger: 'cancel', caption: 'Отмена или неявка — слот освобождается', scenario: 'c1', eventText: 'Альтернатива к С1 (шаг 6): клиент отменил визит или не прибыл, зарезервированный слот освобождён.' },
+      { id: 'tb1', from: 'start_b', to: 'confirmed', trigger: 'confirm', caption: 'Слот свободен при повторной проверке; запись сохранена', diagramLabel: 'Слот свободен;\nзапись сохранена', labelDy: -26, scenario: 'c1', eventText: 'Клиент выбрал услуги и интервал, система подтвердила запись (С1, шаг 4).' },
+      { id: 'tb2', from: 'confirmed', to: 'arrived', trigger: 'checkIn', caption: 'Администратор оформил заказ-наряд по записи', diagramLabel: 'Клиент прибыл;\nсоздан заказ-наряд', labelDy: -34, scenario: 'c1', eventText: 'Автомобиль прибыл, параметры перенесены в заказ-наряд (С1, шаг 6).' },
+      { id: 'tb3', from: 'confirmed', to: 'cancelled', trigger: 'cancel', caption: 'Отмена или неявка — слот освобождается', diagramLabel: 'Отмена / неявка;\nслот освобождён', labelDy: 34, scenario: 'c1', eventText: 'Альтернатива к С1 (шаг 6): клиент отменил визит или не прибыл, зарезервированный слот освобождён.' },
     ],
   },
   {
@@ -1518,19 +1531,19 @@ export const STATE_MACHINES: StateMachineDef[] = [
     description: 'Центральный документ обслуживания автомобиля, включая завершение, оплату и оформление связанной перемойки.',
     initialState: 'start_o',
     states: [
-      { id: 'start_o', label: 'Начало', kind: 'start', x: 65, y: 115 },
-      { id: 'created', label: 'Создан', kind: 'normal', x: 225, y: 115 },
-      { id: 'in_work', label: 'В работе', kind: 'normal', x: 410, y: 115 },
-      { id: 'done', label: 'Выполнен', kind: 'warn', x: 595, y: 115 },
-      { id: 'closed', label: 'Оплачен и закрыт', kind: 'final', x: 775, y: 65 },
-      { id: 'rewash_done', label: 'Перемойка закрыта (0 ₽)', kind: 'final', x: 775, y: 185 },
+      { id: 'start_o', label: 'Начало', kind: 'start', x: 60, y: 150 },
+      { id: 'created', label: 'Создан', kind: 'normal', x: 310, y: 150 },
+      { id: 'in_work', label: 'В работе', kind: 'normal', x: 570, y: 150 },
+      { id: 'done', label: 'Выполнен', kind: 'warn', x: 830, y: 150 },
+      { id: 'closed', label: 'Оплачен и\nзакрыт', kind: 'final', x: 1150, y: 78 },
+      { id: 'rewash_done', label: 'Перемойка\nзакрыта (0 ₽)', kind: 'final', x: 1150, y: 222 },
     ],
     transitions: [
-      { id: 'to1', from: 'start_o', to: 'created', trigger: 'create', caption: 'Из записи, без записи или как перемойка', scenario: 'c1', eventText: 'Создан заказ-наряд с версиями услуг (С1 шаг 6, С2 шаг 6, С3 шаг 4).' },
-      { id: 'to2', from: 'created', to: 'in_work', trigger: 'startWork', caption: 'Мойщик отметил начало работ', scenario: 'c1', eventText: 'Фиксация старта работ на посту (С1 шаг 8, С2 шаг 7, С3 шаг 6).' },
-      { id: 'to3', from: 'in_work', to: 'done', trigger: 'finishWork', caption: 'Услуги выполнены → расчёт химии и %', scenario: 'c1', eventText: 'Списание материалов и расчёт начисления (С1 шаг 9–10, С2 шаг 7–8).', postingClass: 'Списание по норме + Начисление' },
-      { id: 'to4', from: 'done', to: 'closed', trigger: 'registerPay', caption: 'Оплата и чек внешней кассы', scenario: 'c1', eventText: 'Оплата внесена в открытую смену (С1 шаг 11, С2 шаг 10).', postingClass: 'Выручка → Касса / Безнал' },
-      { id: 'to5', from: 'done', to: 'rewash_done', trigger: 'closeRewash', caption: 'Тип = перемойка (оплата и начисление отсутствуют)', scenario: 'c3', eventText: 'Отдельный заказ-наряд перемойки завершён: оплата и чек ККТ не регистрируются, начисление мойщику = 0 ₽, материалы списаны по исходной версии (С3, шаги 7–8).', postingClass: 'Списание на перемойку (0 ₽)' },
+      { id: 'to1', from: 'start_o', to: 'created', trigger: 'create', caption: 'Из записи, без записи или как перемойка', diagramLabel: 'Из записи / без записи\nили перемойка', labelDy: -28, scenario: 'c1', eventText: 'Создан заказ-наряд с версиями услуг (С1 шаг 6, С2 шаг 6, С3 шаг 4).' },
+      { id: 'to2', from: 'created', to: 'in_work', trigger: 'startWork', caption: 'Мойщик отметил начало работ', diagramLabel: 'Мойщик отметил\nначало работ', labelDy: -28, scenario: 'c1', eventText: 'Фиксация старта работ на посту (С1 шаг 8, С2 шаг 7, С3 шаг 6).' },
+      { id: 'to3', from: 'in_work', to: 'done', trigger: 'finishWork', caption: 'Услуги выполнены → расчёт химии и %', diagramLabel: 'Услуги выполнены;\nрасчёт химии и %', labelDy: -28, scenario: 'c1', eventText: 'Списание материалов и расчёт начисления (С1 шаг 9–10, С2 шаг 7–8).', postingClass: 'Списание по норме + Начисление' },
+      { id: 'to4', from: 'done', to: 'closed', trigger: 'registerPay', caption: 'Оплата и чек внешней кассы', diagramLabel: 'Оплата и чек\nвнешней кассы', labelDy: -34, scenario: 'c1', eventText: 'Оплата внесена в открытую смену (С1 шаг 11, С2 шаг 10).', postingClass: 'Выручка → Касса / Безнал' },
+      { id: 'to5', from: 'done', to: 'rewash_done', trigger: 'closeRewash', caption: 'Тип = перемойка (оплата и начисление отсутствуют)', diagramLabel: 'Перемойка: без оплаты\nи начисления (0 ₽)', labelDy: 38, scenario: 'c3', eventText: 'Отдельный заказ-наряд перемойки завершён: оплата и чек ККТ не регистрируются, начисление мойщику = 0 ₽, материалы списаны по исходной версии (С3, шаги 7–8).', postingClass: 'Списание на перемойку (0 ₽)' },
     ],
   },
   {
@@ -1539,13 +1552,13 @@ export const STATE_MACHINES: StateMachineDef[] = [
     description: 'Рабочий период кассы от открытия с начальной суммой до сверки фактических наличных и закрытия.',
     initialState: 'start_s',
     states: [
-      { id: 'start_s', label: 'Начало', kind: 'start', x: 100, y: 120 },
-      { id: 'open', label: 'Открыта', kind: 'normal', x: 320, y: 120 },
-      { id: 'closed', label: 'Закрыта', kind: 'final', x: 580, y: 120 },
+      { id: 'start_s', label: 'Начало', kind: 'start', x: 90, y: 125 },
+      { id: 'open', label: 'Открыта', kind: 'normal', x: 430, y: 125 },
+      { id: 'closed', label: 'Закрыта', kind: 'final', x: 780, y: 125 },
     ],
     transitions: [
-      { id: 'ts1', from: 'start_s', to: 'open', trigger: 'openShift', caption: 'Внесена начальная сумма наличных', scenario: 'c4', eventText: 'Администратор открыл кассовую смену (С4, шаги 1–2).' },
-      { id: 'ts2', from: 'open', to: 'closed', trigger: 'closeShift', caption: 'Сверка факта (+ комментарий при расхождении)', scenario: 'c4', eventText: 'Подведены итоги по способам оплаты и закрыта смена (С4, шаги 5–8).' },
+      { id: 'ts1', from: 'start_s', to: 'open', trigger: 'openShift', caption: 'Внесена начальная сумма наличных', diagramLabel: 'Внесена начальная\nсумма наличных', labelDy: -26, scenario: 'c4', eventText: 'Администратор открыл кассовую смену (С4, шаги 1–2).' },
+      { id: 'ts2', from: 'open', to: 'closed', trigger: 'closeShift', caption: 'Сверка факта (+ комментарий при расхождении)', diagramLabel: 'Сверка факта\n(+ комментарий)', labelDy: -26, scenario: 'c4', eventText: 'Подведены итоги по способам оплаты и закрыта смена (С4, шаги 5–8).' },
     ],
   },
 ];

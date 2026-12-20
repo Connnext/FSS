@@ -125,6 +125,8 @@ export interface DrawioEdge {
   endArrow?: 'block' | 'open' | 'none';
   startDiamond?: 'filled' | 'empty';
   waypoints?: [number, number][];
+  labelDx?: number;
+  labelDy?: number;
 }
 
 export interface DrawioSpec {
@@ -141,6 +143,35 @@ function escXml(str: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function wrapTextLines(text: string, maxChars: number, maxLines = 2): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of words) {
+    if (!cur) {
+      cur = w;
+    } else if ((cur + ' ' + w).length <= maxChars) {
+      cur += ' ' + w;
+    } else {
+      lines.push(cur);
+      cur = w;
+      if (lines.length === maxLines - 1) {
+        break;
+      }
+    }
+  }
+  const usedWords = lines.join(' ').split(/\s+/).filter(Boolean).length;
+  const rest = words.slice(usedWords).join(' ');
+  if (rest) {
+    if (lines.length < maxLines) {
+      lines.push(rest.length > maxChars + 4 ? rest.slice(0, maxChars + 1).trimEnd() + '…' : rest);
+    }
+  } else if (cur && lines.length < maxLines) {
+    lines.push(cur);
+  }
+  return lines;
 }
 
 function nodeToStyle(n: DrawioNode): string {
@@ -209,7 +240,7 @@ function specToDrawioXml(spec: DrawioSpec): string {
     if (e.startDiamond === 'empty') styleParts.push('startArrow=diamond', 'startFill=0', 'startSize=10');
 
     const attrs = [`id="${escXml(e.id)}"`, `style="${styleParts.join(';')}"`, 'edge="1"', 'parent="1"'];
-    if (e.label) attrs.push(`value="${escXml(e.label)}"`);
+    if (e.label) attrs.push(`value="${escXml(e.label).replace(/\n/g, '&lt;br&gt;')}"`);
     if (e.source) attrs.push(`source="${escXml(e.source)}"`);
     if (e.target) attrs.push(`target="${escXml(e.target)}"`);
 
@@ -222,6 +253,9 @@ function specToDrawioXml(spec: DrawioSpec): string {
     }
     if (e.waypoints && e.waypoints.length > 0) {
       geomInner += `<Array as="points">${e.waypoints.map(([wx, wy]) => `<mxPoint x="${Math.round(wx)}" y="${Math.round(wy)}" />`).join('')}</Array>`;
+    }
+    if (e.labelDy || e.labelDx) {
+      geomInner += `<mxPoint x="${Math.round(e.labelDx ?? 0)}" y="${Math.round(e.labelDy ?? 0)}" as="offset" />`;
     }
 
     cells.push(
@@ -342,15 +376,32 @@ export function specToSvgString(spec: DrawioSpec): { svg: string; width: number;
       let p1y = sy;
       let p2x = tx;
       let p2y = ty;
-      if (s && e.x1 === undefined && t && e.x2 === undefined && (!e.waypoints || e.waypoints.length === 0)) {
-        const dx = tx - sx;
-        const dy = ty - sy;
+      const firstWp = e.waypoints && e.waypoints.length > 0 ? e.waypoints[0] : undefined;
+      const lastWp = e.waypoints && e.waypoints.length > 0 ? e.waypoints[e.waypoints.length - 1] : undefined;
+      if (s && e.x1 === undefined) {
+        const refX = firstWp ? firstWp[0] : tx;
+        const refY = firstWp ? firstWp[1] : ty;
+        const dx = refX - sx;
+        const dy = refY - sy;
         if (Math.abs(dx) > Math.abs(dy)) {
           p1x = dx > 0 ? s.x + s.w : s.x;
-          p2x = dx > 0 ? t.x : t.x + t.w;
+          p1y = Math.max(s.y + 8, Math.min(s.y + s.h - 8, refY));
         } else {
           p1y = dy > 0 ? s.y + s.h : s.y;
-          p2y = dy > 0 ? t.y : t.y + t.h;
+          p1x = Math.max(s.x + 12, Math.min(s.x + s.w - 12, refX));
+        }
+      }
+      if (t && e.x2 === undefined) {
+        const refX = lastWp ? lastWp[0] : sx;
+        const refY = lastWp ? lastWp[1] : sy;
+        const dx = refX - tx;
+        const dy = refY - ty;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          p2x = dx > 0 ? t.x + t.w : t.x;
+          p2y = Math.max(t.y + 8, Math.min(t.y + t.h - 8, refY));
+        } else {
+          p2y = dy > 0 ? t.y + t.h : t.y;
+          p2x = Math.max(t.x + 12, Math.min(t.x + t.w - 12, refX));
         }
       }
 
@@ -359,16 +410,26 @@ export function specToSvgString(spec: DrawioSpec): { svg: string; width: number;
       const dash = e.dashed ? ' stroke-dasharray="4 3"' : '';
       const markerEnd = e.endArrow === 'none' ? '' : ` marker-end="url(#${markerId})"`;
       const midIdx = Math.floor(pts.length / 2);
-      const lx = (pts[midIdx - 1][0] + pts[midIdx][0]) / 2;
-      const ly = (pts[midIdx - 1][1] + pts[midIdx][1]) / 2;
-      const labelW = e.label ? Math.min(230, Math.max(60, e.label.length * 5.6 + 10)) : 0;
+      const lx = (pts[midIdx - 1][0] + pts[midIdx][0]) / 2 + (e.labelDx ?? 0);
+      const ly = (pts[midIdx - 1][1] + pts[midIdx][1]) / 2 + (e.labelDy ?? 0);
+      const labelLines = e.label ? e.label.split('\n') : [];
+      const maxChars = labelLines.reduce((m, sLine) => Math.max(m, sLine.length), 0);
+      const labelW = labelLines.length > 0 ? Math.min(260, Math.max(54, maxChars * 5.6 + 12)) : 0;
+      const labelLh = 12;
+      const labelH = labelLines.length * labelLh + 6;
+      const labelStartY = ly - ((labelLines.length - 1) * labelLh) / 2 + 3.2;
 
       return (
         `<g>` +
         `<path d="${d}" fill="none" stroke="${e.stroke ?? '#475569'}" stroke-width="1.2"${dash}${markerEnd}/>` +
-        (e.label
-          ? `<rect x="${(lx - labelW / 2).toFixed(1)}" y="${(ly - 8).toFixed(1)}" width="${labelW.toFixed(1)}" height="15" rx="2" fill="#FFFFFF" fill-opacity="0.92"/>` +
-            `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#1E293B" font-family="Arial, sans-serif">${escXml(e.label)}</text>`
+        (labelLines.length > 0
+          ? `<rect x="${(lx - labelW / 2).toFixed(1)}" y="${(ly - labelH / 2).toFixed(1)}" width="${labelW.toFixed(1)}" height="${labelH.toFixed(1)}" rx="3" fill="#FFFFFF" fill-opacity="0.96"/>` +
+            labelLines
+              .map(
+                (ln, li) =>
+                  `<text x="${lx.toFixed(1)}" y="${(labelStartY + li * labelLh).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#1E293B" font-family="Arial, sans-serif">${escXml(ln)}</text>`
+              )
+              .join('')
           : '') +
         `</g>`
       );
@@ -431,39 +492,61 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
 
   switch (id) {
     case 'fig07_quality_tree': {
+      const boxW = 420;
+      const boxH = 94;
+      const leftX = 24;
+      const rightX = 516;
+      const spineX = 480;
+      const startY = 104;
+      const rowStep = 108;
       const nodes: DrawioNode[] = [
         {
           id: 'qt_root',
-          label: 'Система автомойки хороша, если обеспечивает быстрое и удобное\nобслуживание, целостный учёт заказов/материалов, надёжность и роли',
-          x: 210, y: 18, w: 500, h: 56, shape: 'rounded', fill: '#FFFFFF', stroke: '#334155', bold: true, fontSize: 11.5,
+          label: 'Система автомойки хороша, если обеспечивает быстрое и удобное\nобслуживание, целостный учёт заказов и материалов, надёжность и роли',
+          x: 130, y: 16, w: 700, h: 60, shape: 'rounded', fill: '#FFFFFF', stroke: '#334155', bold: true, fontSize: 11.5,
         },
-        ...QUALITY_BRANCHES.map((qb, idx) => ({
-          id: `qb_${idx}`,
-          label: `Пр. ${qb.priority}. ${qb.name}\n${qb.normOwner} · ${qb.metric.slice(0, 56)}`,
-          x: idx % 2 === 0 ? 30 : 480,
-          y: 106 + Math.floor(idx / 2) * 68,
-          w: 410,
-          h: 54,
-          shape: 'rounded' as NodeShape,
-          fill: '#FAF9F5',
-          stroke: '#64748B',
-          align: 'left' as const,
-          fontSize: 10.2,
-        })),
+        ...QUALITY_BRANCHES.map((qb, idx) => {
+          const metricLines = wrapTextLines(qb.metric, 58, 3);
+          return {
+            id: `qb_${idx}`,
+            label: [`Пр. ${qb.priority}. ${qb.name}`, `Владелец нормы: ${qb.normOwner}`, ...metricLines].join('\n'),
+            x: idx % 2 === 0 ? leftX : rightX,
+            y: startY + Math.floor(idx / 2) * rowStep,
+            w: boxW,
+            h: boxH,
+            shape: 'rounded' as NodeShape,
+            fill: '#FAF9F5',
+            stroke: '#64748B',
+            align: 'left' as const,
+            fontSize: 9.8,
+          };
+        }),
       ];
-      const edges: DrawioEdge[] = QUALITY_BRANCHES.map((_, idx) => ({
-        id: `qe_${idx}`,
-        source: 'qt_root',
-        target: `qb_${idx}`,
-        x1: 460,
-        y1: 74,
-        x2: idx % 2 === 0 ? 235 : 685,
-        y2: 106 + Math.floor(idx / 2) * 68,
-        waypoints: [[460, 92], [idx % 2 === 0 ? 235 : 685, 92]],
-        endArrow: 'none',
-        stroke: '#64748B',
-      }));
-      return { name: 'Дерево качества', width: 920, height: 320, nodes, edges };
+      const edges: DrawioEdge[] = [
+        {
+          id: 'qe_spine',
+          x1: spineX,
+          y1: 76,
+          x2: spineX,
+          y2: startY + 2 * rowStep + boxH / 2,
+          endArrow: 'none',
+          stroke: '#64748B',
+        },
+        ...QUALITY_BRANCHES.map((_, idx) => {
+          const isLeft = idx % 2 === 0;
+          const midY = startY + Math.floor(idx / 2) * rowStep + boxH / 2;
+          return {
+            id: `qe_${idx}`,
+            x1: spineX,
+            y1: midY,
+            x2: isLeft ? leftX + boxW : rightX,
+            y2: midY,
+            endArrow: 'none' as const,
+            stroke: '#64748B',
+          };
+        }),
+      ];
+      return { name: 'Дерево качества', width: 960, height: 432, nodes, edges };
     }
 
     case 'fig08_1_context': {
@@ -688,7 +771,7 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
             label: `VPS сервера приложения (Python / Django / Gunicorn)\n\nВеб-интерфейс + 6 модулей BBW:\n${BBW_BLOCKS.map((b) => `${b.num}. ${b.name}`).join('\n')}`,
             x: 564, y: 98, w: 360, h: 218, shape: 'rect', fill: DIAGRAM_PALETTE.moduleFill, stroke: DIAGRAM_PALETTE.moduleStroke, bold: true, fontSize: 10.5,
           },
-          { id: 'db', label: 'VPS сервера базы данных\nPostgreSQL 16 (ACID + защита слотов)\nБаза данных автомойки (ОЯ + УЯ)', x: 564, y: 344, w: 360, h: 126, shape: 'note', fill: DIAGRAM_PALETTE.cardFill, stroke: DIAGRAM_PALETTE.cardStroke, bold: true },
+          { id: 'db', label: 'VPS сервера базы данных\nPostgreSQL 16 (ACID + защита слотов)\nБаза данных автомойки\n(оперативные документы и учётный журнал)', x: 564, y: 344, w: 360, h: 126, shape: 'note', fill: DIAGRAM_PALETTE.cardFill, stroke: DIAGRAM_PALETTE.cardStroke, bold: true },
         ],
         edges: [
           { id: 'd1', x1: 186, y1: 160, x2: 262, y2: 160, label: 'HTTPS', dashed: true },
@@ -701,10 +784,10 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
 
     case 'fig10_uml_classes': {
       const nodes: DrawioNode[] = [
-        { id: 'pkg1', label: 'Клиенты и ТС', x: 12, y: 12, w: 218, h: 386, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
-        { id: 'pkg2', label: 'Запись и заказы', x: 244, y: 12, w: 480, h: 386, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
-        { id: 'pkg3', label: 'Каталог и посты', x: 730, y: 12, w: 238, h: 386, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
-        { id: 'pkg4', label: 'Касса, склад и расчёты', x: 12, y: 408, w: 956, h: 256, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
+        { id: 'pkg1', label: 'Клиенты и ТС', x: 14, y: 14, w: 228, h: 486, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
+        { id: 'pkg2', label: 'Запись и заказы', x: 266, y: 14, w: 566, h: 486, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
+        { id: 'pkg3', label: 'Каталог и посты', x: 912, y: 14, w: 250, h: 486, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
+        { id: 'pkg4', label: 'Касса, склад и расчёты', x: 14, y: 522, w: 1148, h: 298, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
         ...UML_ENTITIES.map((e) => ({
           id: e.id,
           label: `${e.stereotype ? e.stereotype + '\n' : ''}${e.name}\n──────────\n${e.attributes.join('\n')}`,
@@ -725,9 +808,11 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
         target: r.to,
         label: `${r.fromCard}:${r.toCard} ${r.label}`,
         endArrow: 'none',
+        waypoints: r.waypoints,
+        labelDy: r.from === 'ent_order_line' && r.to === 'ent_accrual' ? 68 : r.from === 'ent_post' && r.to === 'ent_order' ? -14 : undefined,
         startDiamond: r.kind === 'comp' ? 'filled' : r.kind === 'aggr' ? 'empty' : undefined,
       }));
-      return { name: '10. UML-диаграмма классов', width: 980, height: 676, nodes, edges };
+      return { name: '10. UML-диаграмма классов', width: 1178, height: 836, nodes, edges };
     }
 
     case 'fig11_sm_booking':
@@ -735,31 +820,51 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
     case 'fig11_sm_shift': {
       const smId = id.replace('fig11_', '');
       const sm = STATE_MACHINES.find((m) => m.id === smId) ?? STATE_MACHINES[0];
-      const maxX = Math.max(760, Math.max(...sm.states.map((s) => s.x)) + 120);
-      const maxY = Math.max(220, Math.max(...sm.states.map((s) => s.y)) + 80);
+      const getBoxSize = (st: { kind: string; label: string }) => {
+        if (st.kind === 'start') return { w: 84, h: 42 };
+        if (st.label.includes('\n')) return { w: 168, h: 64 };
+        if (st.label.length >= 10) return { w: 146, h: 60 };
+        return { w: 124, h: 58 };
+      };
+      const sizeById = new Map(sm.states.map((st) => [st.id, getBoxSize(st)]));
+      const maxX = Math.max(880, Math.max(...sm.states.map((s) => s.x + (sizeById.get(s.id)?.w ?? 132) / 2)) + 34);
+      const maxY = Math.max(240, Math.max(...sm.states.map((s) => s.y + (sizeById.get(s.id)?.h ?? 60) / 2)) + 48);
       return {
         name: `Состояния: ${sm.objectName}`,
         width: maxX,
         height: maxY,
-        nodes: sm.states.map((st) => ({
-          id: st.id,
-          label: st.label,
-          x: st.x - (st.kind === 'start' ? 42 : 66),
-          y: st.y - (st.kind === 'start' ? 21 : 30),
-          w: st.kind === 'start' ? 84 : 132,
-          h: st.kind === 'start' ? 42 : 60,
-          shape: 'rounded',
-          fill: st.kind === 'final' ? DIAGRAM_PALETTE.moduleFill : st.kind === 'warn' ? DIAGRAM_PALETTE.actorFill : st.kind === 'start' ? DIAGRAM_PALETTE.extFill : DIAGRAM_PALETTE.cardFill,
-          stroke: DIAGRAM_PALETTE.moduleStroke,
-          bold: true,
-        })),
-        edges: sm.transitions.map((tr) => ({
-          id: tr.id,
-          source: tr.from,
-          target: tr.to,
-          label: tr.caption,
-          stroke: DIAGRAM_PALETTE.edge,
-        })),
+        nodes: sm.states.map((st) => {
+          const sz = sizeById.get(st.id) ?? { w: 132, h: 60 };
+          return {
+            id: st.id,
+            label: st.label,
+            x: st.x - sz.w / 2,
+            y: st.y - sz.h / 2,
+            w: sz.w,
+            h: sz.h,
+            shape: 'rounded',
+            fill: st.kind === 'final' ? DIAGRAM_PALETTE.moduleFill : st.kind === 'warn' ? DIAGRAM_PALETTE.actorFill : st.kind === 'start' ? DIAGRAM_PALETTE.extFill : DIAGRAM_PALETTE.cardFill,
+            stroke: DIAGRAM_PALETTE.moduleStroke,
+            bold: true,
+            fontSize: 11,
+          };
+        }),
+        edges: sm.transitions.map((tr) => {
+          const a = sm.states.find((s) => s.id === tr.from);
+          const b = sm.states.find((s) => s.id === tr.to);
+          const aw = (a ? sizeById.get(a.id)?.w : 124) ?? 124;
+          const bw = (b ? sizeById.get(b.id)?.w : 124) ?? 124;
+          return {
+            id: tr.id,
+            x1: a ? a.x + aw / 2 : 0,
+            y1: a ? a.y : 0,
+            x2: b ? b.x - bw / 2 : 0,
+            y2: b ? b.y : 0,
+            label: tr.diagramLabel ?? tr.caption,
+            labelDy: tr.labelDy ?? -26,
+            stroke: DIAGRAM_PALETTE.edge,
+          };
+        }),
       };
     }
 

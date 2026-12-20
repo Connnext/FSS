@@ -5,6 +5,13 @@ import type { StateMachineDef, StateTransition } from '../../types/fss';
 import { DiagramToolbar } from '../DiagramToolbar';
 import type { DrawioDiagramId } from '../../utils/drawioExport';
 
+function getSmBoxSize(st: { kind: string; label: string }) {
+  if (st.kind === 'start') return { w: 84, h: 42 };
+  if (st.label.includes('\n')) return { w: 168, h: 64 };
+  if (st.label.length >= 10) return { w: 146, h: 60 };
+  return { w: 124, h: 58 };
+}
+
 function StateDiagramCard({
   sm,
   highlightState,
@@ -12,8 +19,9 @@ function StateDiagramCard({
   sm: StateMachineDef;
   highlightState?: string;
 }) {
-  const maxY = Math.max(...sm.states.map((s) => s.y)) + 68;
-  const maxX = Math.max(...sm.states.map((s) => s.x)) + 110;
+  const sizeById = new Map(sm.states.map((st) => [st.id, getSmBoxSize(st)]));
+  const maxX = Math.max(880, Math.max(...sm.states.map((s) => s.x + (sizeById.get(s.id)?.w ?? 132) / 2)) + 34);
+  const maxY = Math.max(240, Math.max(...sm.states.map((s) => s.y + (sizeById.get(s.id)?.h ?? 60) / 2)) + 48);
   const diagramId = `fig11_${sm.id}` as DrawioDiagramId;
 
   return (
@@ -31,8 +39,8 @@ function StateDiagramCard({
       <div className="diagram-scroll overflow-x-auto">
         <svg
           data-diagram-id={diagramId}
-          viewBox={`0 0 ${Math.max(760, maxX)} ${Math.max(220, maxY)}`}
-          className="min-w-[680px] w-full"
+          viewBox={`0 0 ${maxX} ${maxY}`}
+          className="min-w-[740px] w-full"
           role="img"
           aria-label={`Диаграмма состояний ${sm.objectName}`}
         >
@@ -42,52 +50,66 @@ function StateDiagramCard({
             </marker>
           </defs>
 
-          {/* Transitions (straight or orthogonal with white rounded caption callout) */}
+          {/* Transitions with offset 2-line captions cleanly above or below arrows */}
           {sm.transitions.map((tr) => {
             const a = sm.states.find((s) => s.id === tr.from);
             const b = sm.states.find((s) => s.id === tr.to);
             if (!a || !b) return null;
+            const aw = sizeById.get(a.id)?.w ?? 124;
+            const bw = sizeById.get(b.id)?.w ?? 124;
             const isActive = highlightState === tr.from;
-            const x1 = a.x + (a.kind === 'start' ? 42 : 66);
-            const x2 = b.x - 66;
+            const x1 = a.x + aw / 2;
+            const x2 = b.x - bw / 2;
             const y1 = a.y;
             const y2 = b.y;
             const mx = (x1 + x2) / 2;
-            const my = (y1 + y2) / 2;
-            const d = y1 === y2 ? `M ${x1} ${y1} L ${x2} ${y2}` : `M ${x1} ${y1} L ${mx} ${y1} L ${mx} ${y2} L ${x2} ${y2}`;
+            const my = (y1 + y2) / 2 + (tr.labelDy ?? -26);
+            const lines = (tr.diagramLabel ?? tr.caption).split('\n');
+            const maxChars = lines.reduce((m, ln) => Math.max(m, ln.length), 0);
+            const labelW = Math.min(200, Math.max(92, maxChars * 5.6 + 14));
+            const labelLh = 12;
+            const labelH = lines.length * labelLh + 8;
 
-            const labelW = Math.min(200, Math.max(106, tr.caption.length * 4.9));
             return (
               <g key={tr.id}>
-                <path
-                  d={d}
-                  fill="none"
+                <line
+                  x1={x1}
+                  y1={y1}
+                  x2={x2}
+                  y2={y2}
                   stroke={isActive ? '#0369A1' : '#334155'}
-                  strokeWidth={isActive ? 2 : 1.2}
+                  strokeWidth={isActive ? 2 : 1.25}
                   markerEnd={`url(#stA-${sm.id})`}
                 />
                 <rect
                   x={mx - labelW / 2}
-                  y={my - 28}
+                  y={my - labelH / 2}
                   width={labelW}
-                  height={24}
-                  rx={5}
+                  height={labelH}
+                  rx={4}
                   fill="#FFFFFF"
-                  stroke="#CBD5E1"
-                  strokeWidth={0.9}
+                  fillOpacity={0.96}
                 />
-                <text x={mx} y={my - 13} textAnchor="middle" fontSize={8.5} fill="#334155">
-                  {tr.caption.length > 42 ? `${tr.caption.slice(0, 40)}…` : tr.caption}
-                </text>
+                {lines.map((ln, li) => (
+                  <text
+                    key={li}
+                    x={mx}
+                    y={my - ((lines.length - 1) * labelLh) / 2 + li * labelLh + 3}
+                    textAnchor="middle"
+                    fontSize={9.2}
+                    fill="#1E293B"
+                  >
+                    {ln}
+                  </text>
+                ))}
               </g>
             );
           })}
 
-          {/* State boxes in Polukhina's rounded pastel palette */}
+          {/* State boxes */}
           {sm.states.map((st) => {
             const isCurrent = highlightState === st.id;
-            const w = st.kind === 'start' ? 84 : 132;
-            const h = st.kind === 'start' ? 42 : 60;
+            const { w, h } = sizeById.get(st.id) ?? { w: 132, h: 60 };
             const fill = isCurrent
               ? '#C6EAF1'
               : st.kind === 'start'
@@ -98,6 +120,8 @@ function StateDiagramCard({
                     ? '#FEF3C7'
                     : '#FFFFFF';
             const stroke = isCurrent ? '#2F7D8F' : '#4BA3B5';
+            const lines = st.label.split('\n');
+            const lh = 14;
 
             return (
               <g key={st.id}>
@@ -111,16 +135,19 @@ function StateDiagramCard({
                   stroke={stroke}
                   strokeWidth={isCurrent ? 2.4 : 1.4}
                 />
-                <text
-                  x={st.x}
-                  y={st.y + 4}
-                  textAnchor="middle"
-                  fontSize={st.kind === 'start' ? 11 : 11}
-                  fontWeight={700}
-                  fill="#0F172A"
-                >
-                  {st.label}
-                </text>
+                {lines.map((ln, li) => (
+                  <text
+                    key={li}
+                    x={st.x}
+                    y={st.y - ((lines.length - 1) * lh) / 2 + li * lh + 4}
+                    textAnchor="middle"
+                    fontSize={11}
+                    fontWeight={700}
+                    fill="#0F172A"
+                  >
+                    {ln}
+                  </text>
+                ))}
               </g>
             );
           })}

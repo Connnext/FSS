@@ -202,15 +202,32 @@ export async function renderSpecToPngBytes(
       let p1y = sy;
       let p2x = tx;
       let p2y = ty;
-      if (s && e.x1 === undefined && t && e.x2 === undefined && (!e.waypoints || e.waypoints.length === 0)) {
-        const dx = tx - sx;
-        const dy = ty - sy;
+      const firstWp = e.waypoints && e.waypoints.length > 0 ? e.waypoints[0] : undefined;
+      const lastWp = e.waypoints && e.waypoints.length > 0 ? e.waypoints[e.waypoints.length - 1] : undefined;
+      if (s && e.x1 === undefined) {
+        const refX = firstWp ? firstWp[0] : tx;
+        const refY = firstWp ? firstWp[1] : ty;
+        const dx = refX - sx;
+        const dy = refY - sy;
         if (Math.abs(dx) > Math.abs(dy)) {
           p1x = dx > 0 ? s.x + s.w : s.x;
-          p2x = dx > 0 ? t.x : t.x + t.w;
+          p1y = Math.max(s.y + 8, Math.min(s.y + s.h - 8, refY));
         } else {
           p1y = dy > 0 ? s.y + s.h : s.y;
-          p2y = dy > 0 ? t.y : t.y + t.h;
+          p1x = Math.max(s.x + 12, Math.min(s.x + s.w - 12, refX));
+        }
+      }
+      if (t && e.x2 === undefined) {
+        const refX = lastWp ? lastWp[0] : sx;
+        const refY = lastWp ? lastWp[1] : sy;
+        const dx = refX - tx;
+        const dy = refY - ty;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          p2x = dx > 0 ? t.x + t.w : t.x;
+          p2y = Math.max(t.y + 8, Math.min(t.y + t.h - 8, refY));
+        } else {
+          p2y = dy > 0 ? t.y + t.h : t.y;
+          p2x = Math.max(t.x + 12, Math.min(t.x + t.w - 12, refX));
         }
       }
 
@@ -237,18 +254,24 @@ export async function renderSpecToPngBytes(
 
       if (e.label) {
         const midIdx = Math.floor(pts.length / 2);
-        const lx = (pts[midIdx - 1][0] + pts[midIdx][0]) / 2;
-        const ly = (pts[midIdx - 1][1] + pts[midIdx][1]) / 2;
+        const lx = (pts[midIdx - 1][0] + pts[midIdx][0]) / 2 + (e.labelDx ?? 0);
+        const ly = (pts[midIdx - 1][1] + pts[midIdx][1]) / 2 + (e.labelDy ?? 0);
+        const lines = e.label.split('\n');
+        const lh = 12;
         ctx.font = '400 9.5px Arial, "Segoe UI", "DejaVu Sans", sans-serif';
-        const measured = ctx.measureText(e.label).width;
-        const labelW = Math.min(260, Math.max(44, measured + 10));
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
-        drawRoundedRectPath(ctx, lx - labelW / 2, ly - 8, labelW, 15, 2);
+        const maxMeasured = lines.reduce((m, ln) => Math.max(m, ctx.measureText(ln).width), 0);
+        const labelW = Math.min(270, Math.max(46, maxMeasured + 12));
+        const labelH = lines.length * lh + 6;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+        drawRoundedRectPath(ctx, lx - labelW / 2, ly - labelH / 2, labelW, labelH, 3);
         ctx.fill();
         ctx.fillStyle = '#1E293B';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(e.label, lx, ly);
+        const startY = ly - ((lines.length - 1) * lh) / 2;
+        for (let li = 0; li < lines.length; li += 1) {
+          ctx.fillText(lines[li], lx, startY + li * lh);
+        }
       }
       ctx.restore();
     }

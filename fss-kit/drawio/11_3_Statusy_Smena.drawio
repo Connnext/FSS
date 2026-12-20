@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<mxfile host="app.diagrams.net" modified="2026-12-20T04:59:32.987Z" agent="AutoMoyka FSS" version="24.7.0">
+<mxfile host="app.diagrams.net" modified="2026-12-20T05:26:17.700Z" agent="AutoMoyka FSS" version="24.7.0">
   <diagram id="Состояния:_Кассовая_смена" name="Состояния: Кассовая смена">
-    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="260" math="0" shadow="0">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="920" pageHeight="280" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="start_s" value="Начало" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#2F7D8F;fontColor=#1A1916;fontSize=11;fontStyle=1;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="58" y="99" width="84" height="42" as="geometry" /></mxCell>
-        <mxCell id="open" value="Открыта" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2F7D8F;fontColor=#1A1916;fontSize=11;fontStyle=1;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="254" y="90" width="132" height="60" as="geometry" /></mxCell>
-        <mxCell id="closed" value="Закрыта" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#DDF3F7;strokeColor=#2F7D8F;fontColor=#1A1916;fontSize=11;fontStyle=1;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="514" y="90" width="132" height="60" as="geometry" /></mxCell>
-        <mxCell id="ts1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Внесена начальная сумма наличных" source="start_s" target="open"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
-        <mxCell id="ts2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Сверка факта (+ комментарий при расхождении)" source="open" target="closed"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="start_s" value="Начало" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#2F7D8F;fontColor=#1A1916;fontSize=11;fontStyle=1;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="48" y="104" width="84" height="42" as="geometry" /></mxCell>
+        <mxCell id="open" value="Открыта" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2F7D8F;fontColor=#1A1916;fontSize=11;fontStyle=1;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="368" y="96" width="124" height="58" as="geometry" /></mxCell>
+        <mxCell id="closed" value="Закрыта" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#DDF3F7;strokeColor=#2F7D8F;fontColor=#1A1916;fontSize=11;fontStyle=1;fontFamily=Arial" vertex="1" parent="1"><mxGeometry x="718" y="96" width="124" height="58" as="geometry" /></mxCell>
+        <mxCell id="ts1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Внесена начальная&lt;br&gt;сумма наличных"><mxGeometry relative="1" as="geometry"><mxPoint x="132" y="125" as="sourcePoint" /><mxPoint x="368" y="125" as="targetPoint" /><mxPoint x="0" y="-26" as="offset" /></mxGeometry></mxCell>
+        <mxCell id="ts2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Arial;endArrow=block;endFill=1" edge="1" parent="1" value="Сверка факта&lt;br&gt;(+ комментарий)"><mxGeometry relative="1" as="geometry"><mxPoint x="492" y="125" as="sourcePoint" /><mxPoint x="718" y="125" as="targetPoint" /><mxPoint x="0" y="-26" as="offset" /></mxGeometry></mxCell>
       </root>
     </mxGraphModel>
   </diagram>
