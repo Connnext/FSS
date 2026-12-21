@@ -166,6 +166,17 @@ function SvgPreviewFromSpec({ diagramId, alt }: { diagramId: DrawioDiagramId; al
           >
             <path d="M 0 1 L 10 5 L 0 9 z" fill={DIAGRAM_PALETTE.edge} />
           </marker>
+          <marker
+            id={`${markerId}_open`}
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="6"
+            markerHeight="6"
+            orient="auto"
+          >
+            <path d="M 0 1 L 9 5 L 0 9" fill="none" stroke={DIAGRAM_PALETTE.edge} strokeWidth="1.5" />
+          </marker>
         </defs>
         <rect x={0} y={0} width={spec.width} height={spec.height} fill="#FFFFFF" />
 
@@ -242,9 +253,20 @@ function SvgPreviewFromSpec({ diagramId, alt }: { diagramId: DrawioDiagramId; al
           const pts: [number, number][] = [[sx, sy], ...(e.waypoints ?? []), [tx, ty]];
           const d = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${Math.round(x)} ${Math.round(y)}`).join(' ');
           const midIdx = Math.floor(pts.length / 2);
-          const lx = (pts[midIdx - 1][0] + pts[midIdx][0]) / 2;
-          const ly = (pts[midIdx - 1][1] + pts[midIdx][1]) / 2;
-          const labelW = e.label ? Math.min(240, Math.max(60, e.label.length * 5.7 + 12)) : 0;
+          const lx = (pts[midIdx - 1][0] + pts[midIdx][0]) / 2 + (e.labelDx ?? 0);
+          const ly = (pts[midIdx - 1][1] + pts[midIdx][1]) / 2 + (e.labelDy ?? 0);
+          const labelLines = e.label ? e.label.split('\n') : [];
+          const maxChars = labelLines.reduce((m, sLine) => Math.max(m, sLine.length), 0);
+          const labelW = labelLines.length > 0 ? Math.min(260, Math.max(54, maxChars * 5.6 + 12)) : 0;
+          const labelLh = 11.5;
+          const labelH = labelLines.length * labelLh + 2;
+          const labelStartY = ly - ((labelLines.length - 1) * labelLh) / 2 + 3.2;
+          const markerEnd =
+            e.endArrow === 'none'
+              ? undefined
+              : e.endArrow === 'open'
+                ? `url(#${markerId}_open)`
+                : `url(#${markerId})`;
 
           return (
             <g key={e.id}>
@@ -254,21 +276,32 @@ function SvgPreviewFromSpec({ diagramId, alt }: { diagramId: DrawioDiagramId; al
                 stroke={e.stroke ?? DIAGRAM_PALETTE.edge}
                 strokeWidth={1.2}
                 strokeDasharray={e.dashed ? '4 3' : undefined}
-                markerEnd={e.endArrow === 'none' ? undefined : `url(#${markerId})`}
+                markerEnd={markerEnd}
               />
-              {e.label && (
+              {labelLines.length > 0 && (
                 <>
-                  <rect x={lx - labelW / 2} y={ly - 8} width={labelW} height={15} rx={2} fill="#FFFFFF" fillOpacity={0.94} />
-                  <text
-                    x={lx}
-                    y={ly + 3}
-                    textAnchor="middle"
-                    fontSize={9.5}
-                    fill={DIAGRAM_PALETTE.textMuted}
-                    fontFamily="IBM Plex Sans, Arial, sans-serif"
-                  >
-                    {e.label}
-                  </text>
+                  <rect
+                    x={lx - labelW / 2}
+                    y={ly - labelH / 2}
+                    width={labelW}
+                    height={labelH}
+                    rx={2}
+                    fill="#FFFFFF"
+                    fillOpacity={0.94}
+                  />
+                  {labelLines.map((ln, li) => (
+                    <text
+                      key={li}
+                      x={lx}
+                      y={labelStartY + li * labelLh}
+                      textAnchor="middle"
+                      fontSize={9.5}
+                      fill={DIAGRAM_PALETTE.textMuted}
+                      fontFamily="IBM Plex Sans, Arial, sans-serif"
+                    >
+                      {ln}
+                    </text>
+                  ))}
                 </>
               )}
             </g>
@@ -702,7 +735,7 @@ export function DeploymentDiagram() {
               VPS сервера базы данных
             </text>
             <ArtifactDoc x={594} y={372} w={310} h={42} title="PostgreSQL 16" sub="Система управления базами данных" />
-            <ArtifactDoc x={594} y={424} w={310} h={40} title="База данных автомойки" sub="ОЯ + складские и кассовые регистры" />
+            <ArtifactDoc x={594} y={424} w={310} h={40} title="База данных автомойки" sub="оперативные документы и учётный журнал" />
 
             <line x1={184} y1={154} x2={284} y2={154} stroke="#334155" strokeWidth={1.1} strokeDasharray="4 3" markerEnd="url(#depA)" />
             <text x={232} y={147} textAnchor="middle" fontSize={9} fill="#1E293B">HTTPS</text>
@@ -714,7 +747,7 @@ export function DeploymentDiagram() {
             <text x={546} y={155} textAnchor="middle" fontSize={9} fill="#1E293B">API HTTP</text>
 
             <line x1={749} y1={316} x2={749} y2={372} stroke="#334155" strokeWidth={1.1} strokeDasharray="4 3" markerEnd="url(#depA)" />
-            <text x={800} y={331} textAnchor="middle" fontSize={9} fill="#1E293B">SQL · TCP 5432</text>
+            <text x={800} y={331} textAnchor="middle" fontSize={9} fill="#1E293B">SQL Порт 5432</text>
 
             <path d="M 594 402 L 184 374" fill="none" stroke="#334155" strokeWidth={1.1} strokeDasharray="4 3" markerEnd="url(#depA)" />
             <rect x={318} y={376} width={150} height={18} rx={2} fill="#FFFFFF" fillOpacity={0.9} />
@@ -761,7 +794,7 @@ export function TeamsDiagram() {
       <div className="mb-3 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h3 className="font-display text-[15px] font-semibold text-[#1A1916]">
-            Организация команд — 2 функциональные команды / 5 участников
+            Организация команд — 2 функциональные команды / 2 участника
           </h3>
           <p className="text-[12px] text-[#66645D]">
             Все 6 модулей BBW (и 15 блоков из С1–С6) распределены между командами 1 и 2 без пересечений.
@@ -831,18 +864,19 @@ export function TeamsDiagram() {
           <rect x={28} y={170} width={864} height={162} rx={3} fill="none" stroke={DIAGRAM_PALETTE.extStroke} strokeDasharray="4 3" strokeWidth={1} />
 
           <text x={460} y={352} textAnchor="middle" fontSize={11} fontWeight={700} fill={DIAGRAM_PALETTE.textDark}>
-            Общие специалисты — работают с обеими командами
+            Общие компетенции (совмещаются участниками команд)
           </text>
           {SHARED_SPECIALISTS.map((sp, i) => {
             const sx = 28 + i * 296;
+            const summary = sp.desc.split(':')[0].trim();
             return (
               <g key={sp.role}>
                 <rect x={sx} y={362} width={272} height={48} rx={2} fill={DIAGRAM_PALETTE.extFill} stroke={DIAGRAM_PALETTE.extStroke} strokeWidth={1} />
-                <text x={sx + 136} y={381} textAnchor="middle" fontSize={11} fontWeight={700} fill={DIAGRAM_PALETTE.textDark}>
+                <text x={sx + 136} y={381} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={DIAGRAM_PALETTE.textDark}>
                   {sp.role}
                 </text>
                 <text x={sx + 136} y={397} textAnchor="middle" fontSize={9.2} fill={DIAGRAM_PALETTE.textMuted}>
-                  {sp.desc.slice(0, 46)}
+                  {summary}
                 </text>
               </g>
             );

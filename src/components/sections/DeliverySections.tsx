@@ -61,7 +61,7 @@ export function DeliverySection({ sectionId }: { sectionId: 's15' | 's16' | 's17
       <div>
         <SectionHeader
           section={meta}
-          subtitle="2 функциональные команды (5 участников), закрепление 6 модулей BBW и контракт на стыке команд."
+          subtitle="2 функциональные команды (2 участника — по 1 в каждой), закрепление 6 модулей BBW и контракт на стыке команд."
         />
 
         <div className="space-y-4">
@@ -83,7 +83,7 @@ export function DeliverySection({ sectionId }: { sectionId: 's15' | 's16' | 's17
 
           <div>
             <div className="mb-2 text-[12px] font-semibold text-[#66645D]">
-              Общие компетенции (совмещаются участниками 2 команд — итого 4 человека, без раздувания штата)
+              Общие компетенции (совмещаются участниками 2 команд — итого 2 человека, без раздувания штата)
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               {SHARED_SPECIALISTS.map((sp) => (

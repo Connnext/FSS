@@ -408,22 +408,27 @@ export function specToSvgString(spec: DrawioSpec): { svg: string; width: number;
       const pts: [number, number][] = [[p1x, p1y], ...(e.waypoints ?? []), [p2x, p2y]];
       const d = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${Math.round(x)} ${Math.round(y)}`).join(' ');
       const dash = e.dashed ? ' stroke-dasharray="4 3"' : '';
-      const markerEnd = e.endArrow === 'none' ? '' : ` marker-end="url(#${markerId})"`;
+      const markerEnd =
+        e.endArrow === 'none'
+          ? ''
+          : e.endArrow === 'open'
+            ? ` marker-end="url(#${markerId}_open)"`
+            : ` marker-end="url(#${markerId})"`;
       const midIdx = Math.floor(pts.length / 2);
       const lx = (pts[midIdx - 1][0] + pts[midIdx][0]) / 2 + (e.labelDx ?? 0);
       const ly = (pts[midIdx - 1][1] + pts[midIdx][1]) / 2 + (e.labelDy ?? 0);
       const labelLines = e.label ? e.label.split('\n') : [];
       const maxChars = labelLines.reduce((m, sLine) => Math.max(m, sLine.length), 0);
       const labelW = labelLines.length > 0 ? Math.min(260, Math.max(54, maxChars * 5.6 + 12)) : 0;
-      const labelLh = 12;
-      const labelH = labelLines.length * labelLh + 6;
+      const labelLh = 11.5;
+      const labelH = labelLines.length * labelLh + 2;
       const labelStartY = ly - ((labelLines.length - 1) * labelLh) / 2 + 3.2;
 
       return (
         `<g>` +
         `<path d="${d}" fill="none" stroke="${e.stroke ?? '#475569'}" stroke-width="1.2"${dash}${markerEnd}/>` +
         (labelLines.length > 0
-          ? `<rect x="${(lx - labelW / 2).toFixed(1)}" y="${(ly - labelH / 2).toFixed(1)}" width="${labelW.toFixed(1)}" height="${labelH.toFixed(1)}" rx="3" fill="#FFFFFF" fill-opacity="0.96"/>` +
+          ? `<rect x="${(lx - labelW / 2).toFixed(1)}" y="${(ly - labelH / 2).toFixed(1)}" width="${labelW.toFixed(1)}" height="${labelH.toFixed(1)}" rx="2" fill="#FFFFFF" fill-opacity="0.96"/>` +
             labelLines
               .map(
                 (ln, li) =>
@@ -438,7 +443,10 @@ export function specToSvgString(spec: DrawioSpec): { svg: string; width: number;
 
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${spec.width}" height="${spec.height}" viewBox="0 0 ${spec.width} ${spec.height}">` +
-    `<defs><marker id="${markerId}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="${DIAGRAM_PALETTE.edge}"/></marker></defs>` +
+    `<defs>` +
+    `<marker id="${markerId}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="${DIAGRAM_PALETTE.edge}"/></marker>` +
+    `<marker id="${markerId}_open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 9 5 L 0 9" fill="none" stroke="${DIAGRAM_PALETTE.edge}" stroke-width="1.5"/></marker>` +
+    `</defs>` +
     `<rect x="0" y="0" width="${spec.width}" height="${spec.height}" fill="#FFFFFF"/>` +
     nodesSvg +
     edgesSvg +
@@ -451,16 +459,16 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
   if (id.startsWith('fig06_seq_')) {
     const code = id.replace('fig06_seq_', '');
     const sc = SCENARIOS.find((s) => s.id === code) ?? SCENARIOS[0];
-    const colW = 152;
-    const leftPad = 30;
-    const width = Math.max(760, leftPad * 2 + sc.participants.length * colW);
-    const height = 110 + sc.sequence.length * 46;
+    const colW = 168;
+    const leftPad = 36;
+    const width = Math.max(800, leftPad * 2 + sc.participants.length * colW);
+    const height = 118 + sc.sequence.length * 48;
     const nodes: DrawioNode[] = sc.participants.map((p, i) => ({
       id: `p_${i}`,
       label: p,
       x: leftPad + i * colW + 14,
       y: 18,
-      w: 124,
+      w: 140,
       h: height - 34,
       shape: 'lifeline',
       fill: '#F7F6F2',
@@ -471,17 +479,20 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
     const edges: DrawioEdge[] = sc.sequence.map((m, i) => {
       const sIdx = Math.max(0, sc.participants.indexOf(m.from));
       const tIdx = Math.max(0, sc.participants.indexOf(m.to));
-      const y = 78 + i * 44;
-      const sx = leftPad + sIdx * colW + 76;
-      const tx = leftPad + tIdx * colW + 76;
+      const y = 84 + i * 46;
+      const sx = leftPad + sIdx * colW + 84;
+      const tx = leftPad + tIdx * colW + 84;
+      const isSelf = m.kind === 'self';
       return {
         id: `msg_${i}`,
         x1: sx,
         y1: y,
-        x2: m.kind === 'self' ? sx + 4 : tx,
-        y2: m.kind === 'self' ? y + 18 : y,
-        waypoints: m.kind === 'self' ? [[sx + 38, y], [sx + 38, y + 18]] : undefined,
+        x2: isSelf ? sx + 4 : tx,
+        y2: isSelf ? y + 18 : y,
+        waypoints: isSelf ? [[sx + 40, y], [sx + 40, y + 18]] : undefined,
         label: m.label,
+        labelDy: isSelf ? -10 : -11,
+        labelDx: isSelf ? 4 : 0,
         dashed: m.kind === 'reply',
         endArrow: m.kind === 'reply' ? 'open' : 'block',
         stroke: '#1E293B',
@@ -493,12 +504,12 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
   switch (id) {
     case 'fig07_quality_tree': {
       const boxW = 420;
-      const boxH = 94;
+      const boxH = 82;
       const leftX = 24;
       const rightX = 516;
       const spineX = 480;
-      const startY = 104;
-      const rowStep = 108;
+      const startY = 100;
+      const rowStep = 96;
       const nodes: DrawioNode[] = [
         {
           id: 'qt_root',
@@ -509,7 +520,7 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
           const metricLines = wrapTextLines(qb.metric, 58, 3);
           return {
             id: `qb_${idx}`,
-            label: [`Пр. ${qb.priority}. ${qb.name}`, `Владелец нормы: ${qb.normOwner}`, ...metricLines].join('\n'),
+            label: [`${qb.priority}. ${qb.name}`, ...metricLines].join('\n'),
             x: idx % 2 === 0 ? leftX : rightX,
             y: startY + Math.floor(idx / 2) * rowStep,
             w: boxW,
@@ -546,7 +557,7 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
           };
         }),
       ];
-      return { name: 'Дерево качества', width: 960, height: 432, nodes, edges };
+      return { name: 'Дерево качества', width: 960, height: 392, nodes, edges };
     }
 
     case 'fig08_1_context': {
@@ -580,35 +591,36 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
     case 'fig08_2_bbw1': {
       return {
         name: '8.2 BBW 1 уровень',
-        width: 980,
-        height: 460,
+        width: 1120,
+        height: 540,
         nodes: [
-          { id: 'b_frame', label: 'Система автоматизации работы автомойки (BBW 1)', x: 16, y: 12, w: 948, h: 436, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true, fontSize: 13 },
-          { id: 'ui', label: 'Пользовательский веб-интерфейс\n(единая точка входа: Клиент · Администратор · Мойщик · Владелец)', x: 245, y: 50, w: 490, h: 58, shape: 'rect', fill: DIAGRAM_PALETTE.moduleFill, stroke: DIAGRAM_PALETTE.moduleStroke, bold: true, fontSize: 11.5 },
-          { id: 'm1', label: '1. Клиентское обслуживание', x: 52, y: 168, w: 250, h: 74, shape: 'rect', fill: DIAGRAM_PALETTE.moduleFill, stroke: DIAGRAM_PALETTE.moduleStroke, bold: true, fontSize: 11.5 },
-          { id: 'm2', label: '2. Планирование и\nраспределение работ', x: 365, y: 168, w: 250, h: 74, shape: 'rect', fill: DIAGRAM_PALETTE.moduleFill, stroke: DIAGRAM_PALETTE.moduleStroke, bold: true, fontSize: 11.5 },
-          { id: 'm3', label: '3. Управление заказами\nи выполнением', x: 678, y: 168, w: 250, h: 74, shape: 'rect', fill: DIAGRAM_PALETTE.moduleFill, stroke: DIAGRAM_PALETTE.moduleStroke, bold: true, fontSize: 11.5 },
-          { id: 'm4', label: '4. Учёт расходных\nматериалов', x: 52, y: 332, w: 250, h: 74, shape: 'rect', fill: DIAGRAM_PALETTE.moduleFill, stroke: DIAGRAM_PALETTE.moduleStroke, bold: true, fontSize: 11.5 },
-          { id: 'm6', label: '6. Отчётность', x: 365, y: 332, w: 250, h: 74, shape: 'rect', fill: DIAGRAM_PALETTE.moduleFill, stroke: DIAGRAM_PALETTE.moduleStroke, bold: true, fontSize: 11.5 },
-          { id: 'm5', label: '5. Финансовый учёт', x: 678, y: 332, w: 250, h: 74, shape: 'rect', fill: DIAGRAM_PALETTE.moduleFill, stroke: DIAGRAM_PALETTE.moduleStroke, bold: true, fontSize: 11.5 },
+          { id: 'b_frame', label: 'Система автоматизации работы автомойки (BBW 1)', x: 16, y: 12, w: 1088, h: 516, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true, fontSize: 13 },
+          { id: 'ui', label: 'Пользовательский веб-интерфейс\n(единая точка входа: Клиент · Администратор · Мойщик · Владелец)', x: 300, y: 50, w: 520, h: 58, shape: 'rect', fill: DIAGRAM_PALETTE.moduleFill, stroke: DIAGRAM_PALETTE.moduleStroke, bold: true, fontSize: 11.5 },
+          { id: 'm1', label: '1. Клиентское обслуживание', x: 64, y: 204, w: 256, h: 74, shape: 'rect', fill: DIAGRAM_PALETTE.moduleFill, stroke: DIAGRAM_PALETTE.moduleStroke, bold: true, fontSize: 11.5 },
+          { id: 'm2', label: '2. Планирование и\nраспределение работ', x: 432, y: 204, w: 256, h: 74, shape: 'rect', fill: DIAGRAM_PALETTE.moduleFill, stroke: DIAGRAM_PALETTE.moduleStroke, bold: true, fontSize: 11.5 },
+          { id: 'm3', label: '3. Управление заказами\nи выполнением', x: 800, y: 204, w: 256, h: 74, shape: 'rect', fill: DIAGRAM_PALETTE.moduleFill, stroke: DIAGRAM_PALETTE.moduleStroke, bold: true, fontSize: 11.5 },
+          { id: 'm4', label: '4. Учёт расходных\nматериалов', x: 64, y: 416, w: 256, h: 74, shape: 'rect', fill: DIAGRAM_PALETTE.moduleFill, stroke: DIAGRAM_PALETTE.moduleStroke, bold: true, fontSize: 11.5 },
+          { id: 'm6', label: '6. Отчётность', x: 432, y: 416, w: 256, h: 74, shape: 'rect', fill: DIAGRAM_PALETTE.moduleFill, stroke: DIAGRAM_PALETTE.moduleStroke, bold: true, fontSize: 11.5 },
+          { id: 'm5', label: '5. Финансовый учёт', x: 800, y: 416, w: 256, h: 74, shape: 'rect', fill: DIAGRAM_PALETTE.moduleFill, stroke: DIAGRAM_PALETTE.moduleStroke, bold: true, fontSize: 11.5 },
         ],
         edges: [
-          { id: 'ui1', x1: 310, y1: 108, x2: 177, y2: 168, waypoints: [[310, 134], [177, 134]], label: 'Каталог / запись', dashed: true },
-          { id: 'ui2', x1: 490, y1: 108, x2: 490, y2: 168, label: 'Посты / мойщики', dashed: true },
-          { id: 'ui3', x1: 670, y1: 108, x2: 803, y2: 168, waypoints: [[670, 134], [803, 134]], label: 'Заказы / старт-стоп', dashed: true },
-          { id: 'ui4', x1: 245, y1: 79, x2: 52, y2: 369, waypoints: [[30, 79], [30, 369]], label: 'Склад', dashed: true, stroke: DIAGRAM_PALETTE.moduleStroke },
-          { id: 'ui5', x1: 735, y1: 79, x2: 928, y2: 369, waypoints: [[948, 79], [948, 369]], label: 'Касса / выплаты', dashed: true, stroke: DIAGRAM_PALETTE.moduleStroke },
-          { id: 'ui6', x1: 490, y1: 108, x2: 490, y2: 332, waypoints: [[645, 108], [645, 290], [545, 290]], label: 'Запрос отчётов', dashed: true, stroke: DIAGRAM_PALETTE.moduleStroke },
-          { id: 'e12', x1: 302, y1: 205, x2: 365, y2: 205, label: 'Услуги и длительность', dashed: true },
-          { id: 'e23', x1: 615, y1: 205, x2: 678, y2: 205, label: 'Пост и мойщик', dashed: true },
-          { id: 'e13', x1: 177, y1: 168, x2: 750, y2: 168, waypoints: [[177, 148], [750, 148]], label: 'Клиент, авто, запись, версии услуг', dashed: true },
-          { id: 'e31', x1: 760, y1: 242, x2: 220, y2: 242, waypoints: [[760, 260], [220, 260]], label: 'Сигнал готовности авто → уведомление', dashed: true },
-          { id: 'e34', x1: 710, y1: 242, x2: 177, y2: 332, waypoints: [[710, 278], [177, 278]], label: 'Завершённый заказ и нормы', dashed: true },
-          { id: 'e35', x1: 803, y1: 242, x2: 803, y2: 332, label: 'Стоимость, услуги и %', dashed: true },
-          { id: 'e36', x1: 735, y1: 242, x2: 525, y2: 332, waypoints: [[735, 300], [525, 300]], label: 'Заказы и перемойки', dashed: true },
-          { id: 'e26', x1: 455, y1: 242, x2: 455, y2: 332, label: 'Загрузка постов', dashed: true },
-          { id: 'e46', x1: 302, y1: 369, x2: 365, y2: 369, label: 'Остатки / расхождения', dashed: true },
-          { id: 'e56', x1: 678, y1: 369, x2: 615, y2: 369, label: 'Оплаты и начисления', dashed: true },
+          { id: 'ui1', x1: 350, y1: 108, x2: 192, y2: 204, waypoints: [[350, 134], [192, 134]], label: 'Каталог / запись', dashed: true },
+          { id: 'ui2', x1: 560, y1: 108, x2: 560, y2: 204, label: 'Посты / мойщики', dashed: true, labelDy: -16 },
+          { id: 'ui3', x1: 770, y1: 108, x2: 928, y2: 204, waypoints: [[770, 134], [928, 134]], label: 'Заказы / старт-стоп', dashed: true },
+          { id: 'ui4', x1: 300, y1: 79, x2: 64, y2: 453, waypoints: [[38, 79], [38, 453]], label: 'Поступления /\nИнвентаризация', dashed: true, stroke: DIAGRAM_PALETTE.moduleStroke, labelDx: 66, labelDy: -160 },
+          { id: 'ui5', x1: 820, y1: 79, x2: 1056, y2: 453, waypoints: [[1082, 79], [1082, 453]], label: 'Оплата, чек,\nвыплаты', dashed: true, stroke: DIAGRAM_PALETTE.moduleStroke, labelDx: -66, labelDy: -160 },
+          { id: 'ui6', x1: 600, y1: 108, x2: 600, y2: 416, waypoints: [[732, 108], [732, 376], [600, 376]], label: 'Запрос отчётов', dashed: true, stroke: DIAGRAM_PALETTE.moduleStroke, labelDx: 0, labelDy: -104 },
+          { id: 'e12', x1: 320, y1: 241, x2: 432, y2: 241, label: 'Услуги и\nдлительность', dashed: true, labelDy: -16 },
+          { id: 'e23', x1: 688, y1: 226, x2: 800, y2: 226, label: 'Пост и мойщик', dashed: true, labelDy: -12 },
+          { id: 'e32', x1: 800, y1: 256, x2: 688, y2: 256, label: 'Занятость /\nрезерв поста', dashed: true, labelDy: 14 },
+          { id: 'e13', x1: 260, y1: 204, x2: 860, y2: 204, waypoints: [[260, 168], [860, 168]], label: 'Клиент, авто, запись, версии услуг', dashed: true, labelDy: -10 },
+          { id: 'e31', x1: 840, y1: 278, x2: 260, y2: 278, waypoints: [[840, 312], [260, 312]], label: 'Сигнал готовности авто → уведомление', dashed: true, labelDy: 11 },
+          { id: 'e34', x1: 816, y1: 278, x2: 192, y2: 416, waypoints: [[816, 344], [192, 344]], label: 'Завершённый заказ и нормы', dashed: true, labelDx: -120, labelDy: -11 },
+          { id: 'e35', x1: 928, y1: 278, x2: 928, y2: 416, label: 'Стоимость,\nуслуги и %', dashed: true },
+          { id: 'e36', x1: 865, y1: 278, x2: 642, y2: 416, waypoints: [[865, 368], [642, 368]], label: 'Заказы и\nперемойки', dashed: true, labelDx: 12, labelDy: 16 },
+          { id: 'e26', x1: 520, y1: 278, x2: 520, y2: 416, label: 'Загрузка\nпостов', dashed: true, labelDy: 24 },
+          { id: 'e46', x1: 320, y1: 453, x2: 432, y2: 453, label: 'Остатки /\nрасхождения', dashed: true, labelDy: -16 },
+          { id: 'e56', x1: 800, y1: 453, x2: 688, y2: 453, label: 'Оплаты и\nначисления', dashed: true, labelDy: -16 },
         ],
       };
     }
@@ -663,26 +675,34 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
     case 'fig08_5_bbw2_orders':
       return {
         name: '8.5 BBW 2 — Управление заказами и выполнением',
-        width: 940, height: 400,
+        width: 1020, height: 420,
         nodes: [
-          { id: 'f', label: '5. BBW — Управление заказами и выполнением', x: 16, y: 12, w: 908, h: 376, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
-          { id: 'in_c', label: 'Из Клиентского:\nзапись / приём / версии', x: 46, y: 74, w: 205, h: 64, shape: 'rect', fill: DIAGRAM_PALETTE.extFill, stroke: DIAGRAM_PALETTE.extStroke, dashed: true, fontSize: 10 },
-          { id: 'in_p', label: 'Из Планирования:\nпост и мойщик', x: 46, y: 166, w: 205, h: 58, shape: 'rect', fill: DIAGRAM_PALETTE.extFill, stroke: DIAGRAM_PALETTE.extStroke, dashed: true, fontSize: 10 },
-          { id: 'ord', label: 'Управление\nзаказ-нарядами', x: 350, y: 92, w: 250, h: 76, shape: 'rect', fill: DIAGRAM_PALETTE.cardFill, stroke: DIAGRAM_PALETTE.cardStroke, bold: true },
-          { id: 'rew', label: 'Управление перемойками\n(отдельный заказ, 0 ₽)', x: 145, y: 268, w: 265, h: 70, shape: 'rect', fill: DIAGRAM_PALETTE.cardFill, stroke: DIAGRAM_PALETTE.cardStroke, bold: true },
-          { id: 'exe', label: 'Выполнение работ\n(старт и завершение)', x: 510, y: 268, w: 245, h: 70, shape: 'rect', fill: DIAGRAM_PALETTE.cardFill, stroke: DIAGRAM_PALETTE.cardStroke, bold: true },
-          { id: 'act_w', label: 'Мойщик', x: 822, y: 248, w: 50, h: 86, shape: 'actor', fill: DIAGRAM_PALETTE.actorFill, stroke: DIAGRAM_PALETTE.actorStroke },
-          { id: 'out_all', label: 'Выходы: Материалы · Финансы ·\nОтчётность · Готовность', x: 676, y: 92, w: 220, h: 76, shape: 'rect', fill: DIAGRAM_PALETTE.extFill, stroke: DIAGRAM_PALETTE.extStroke, dashed: true, fontSize: 9.8 },
+          { id: 'f', label: '5. BBW — Управление заказами и выполнением', x: 16, y: 12, w: 988, h: 396, shape: 'group', fill: DIAGRAM_PALETTE.frameFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
+          { id: 'in_c', label: 'Из модуля 1 (Клиентское\nобслуживание): запись / версии', x: 42, y: 74, w: 225, h: 64, shape: 'rect', fill: DIAGRAM_PALETTE.extFill, stroke: DIAGRAM_PALETTE.extStroke, dashed: true, fontSize: 9.8 },
+          { id: 'in_p', label: 'Из модуля 2 (Планирование):\nпост и мойщик', x: 42, y: 166, w: 225, h: 58, shape: 'rect', fill: DIAGRAM_PALETTE.extFill, stroke: DIAGRAM_PALETTE.extStroke, dashed: true, fontSize: 9.8 },
+          { id: 'act_a', label: 'Администратор', x: 64, y: 268, w: 50, h: 86, shape: 'actor', fill: DIAGRAM_PALETTE.actorFill, stroke: DIAGRAM_PALETTE.actorStroke },
+          { id: 'ord', label: 'Управление\nзаказ-нарядами', x: 374, y: 100, w: 250, h: 76, shape: 'rect', fill: DIAGRAM_PALETTE.cardFill, stroke: DIAGRAM_PALETTE.cardStroke, bold: true },
+          { id: 'rew', label: 'Управление перемойками\n(отдельный заказ, 0 ₽)', x: 192, y: 288, w: 245, h: 70, shape: 'rect', fill: DIAGRAM_PALETTE.cardFill, stroke: DIAGRAM_PALETTE.cardStroke, bold: true },
+          { id: 'exe', label: 'Выполнение работ\n(старт и завершение)', x: 520, y: 288, w: 245, h: 70, shape: 'rect', fill: DIAGRAM_PALETTE.cardFill, stroke: DIAGRAM_PALETTE.cardStroke, bold: true },
+          { id: 'act_w', label: 'Мойщик', x: 882, y: 268, w: 50, h: 86, shape: 'actor', fill: DIAGRAM_PALETTE.actorFill, stroke: DIAGRAM_PALETTE.actorStroke },
+          { id: 'out_4', label: 'В модуль 4 (Учёт материалов)', x: 750, y: 48, w: 230, h: 40, shape: 'rect', fill: DIAGRAM_PALETTE.extFill, stroke: DIAGRAM_PALETTE.extStroke, dashed: true, fontSize: 9.5 },
+          { id: 'out_5', label: 'В модуль 5 (Финансовый учёт)', x: 750, y: 98, w: 230, h: 40, shape: 'rect', fill: DIAGRAM_PALETTE.extFill, stroke: DIAGRAM_PALETTE.extStroke, dashed: true, fontSize: 9.5 },
+          { id: 'out_6', label: 'В модуль 6 (Отчётность)', x: 750, y: 148, w: 230, h: 40, shape: 'rect', fill: DIAGRAM_PALETTE.extFill, stroke: DIAGRAM_PALETTE.extStroke, dashed: true, fontSize: 9.5 },
+          { id: 'out_1', label: 'В модуль 1 (Готовность авто)', x: 750, y: 198, w: 230, h: 40, shape: 'rect', fill: DIAGRAM_PALETTE.extFill, stroke: DIAGRAM_PALETTE.extStroke, dashed: true, fontSize: 9.5 },
         ],
         edges: [
-          { id: 'e1', x1: 251, y1: 108, x2: 350, y2: 118, dashed: true },
-          { id: 'e2', x1: 251, y1: 194, x2: 350, y2: 148, dashed: true },
-          { id: 'e3', x1: 400, y1: 168, x2: 240, y2: 268, waypoints: [[400, 212], [240, 212]], label: 'Исходный заказ (ссылка)' },
-          { id: 'e4', x1: 315, y1: 268, x2: 430, y2: 168, waypoints: [[315, 232], [430, 232]], label: 'Новый заказ-перемойка' },
-          { id: 'e5', x1: 505, y1: 168, x2: 590, y2: 268, waypoints: [[505, 212], [590, 212]], label: 'Назначенные услуги' },
-          { id: 'e6', x1: 660, y1: 268, x2: 560, y2: 168, waypoints: [[660, 232], [560, 232]], label: 'Факт и время работ' },
-          { id: 'e7', x1: 816, y1: 296, x2: 755, y2: 296, label: 'Старт / финиш', dashed: true },
-          { id: 'e8', x1: 600, y1: 130, x2: 676, y2: 130, dashed: true },
+          { id: 'e1', x1: 267, y1: 106, x2: 374, y2: 120, dashed: true, label: 'Запись / версии', labelDy: -11 },
+          { id: 'e2', x1: 267, y1: 194, x2: 374, y2: 152, dashed: true, label: 'Пост и мойщик', labelDy: 12 },
+          { id: 'e3', x1: 424, y1: 176, x2: 280, y2: 288, waypoints: [[424, 224], [280, 224]], label: 'Исходный заказ (ссылка)' },
+          { id: 'e4', x1: 350, y1: 288, x2: 454, y2: 176, waypoints: [[350, 248], [454, 248]], label: 'Новый заказ-перемойка' },
+          { id: 'e5', x1: 525, y1: 176, x2: 600, y2: 288, waypoints: [[525, 224], [600, 224]], label: 'Назначенные услуги' },
+          { id: 'e6', x1: 675, y1: 288, x2: 575, y2: 176, waypoints: [[675, 248], [575, 248]], label: 'Факт и время работ' },
+          { id: 'ea', x1: 118, y1: 322, x2: 192, y2: 322, label: 'Претензия /\nперемойка', dashed: true, labelDy: -16 },
+          { id: 'e7', x1: 876, y1: 322, x2: 765, y2: 322, label: 'Старт / финиш', dashed: true, labelDy: -11 },
+          { id: 'eo4', x1: 624, y1: 114, x2: 750, y2: 68, waypoints: [[650, 114], [650, 68]], dashed: true, label: 'Заказ и нормы', labelDx: 48, labelDy: -10 },
+          { id: 'eo5', x1: 624, y1: 126, x2: 750, y2: 118, dashed: true, label: 'Стоимость и %', labelDx: 10, labelDy: -10 },
+          { id: 'eo6', x1: 624, y1: 144, x2: 750, y2: 168, waypoints: [[650, 144], [650, 168]], dashed: true, label: 'Перемойки', labelDx: 48, labelDy: -10 },
+          { id: 'eo1', x1: 624, y1: 160, x2: 750, y2: 218, waypoints: [[638, 160], [638, 218]], dashed: true, label: 'Готово', labelDx: 56, labelDy: 29 },
         ],
       };
 
@@ -776,7 +796,7 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
         edges: [
           { id: 'd1', x1: 186, y1: 160, x2: 262, y2: 160, label: 'HTTPS', dashed: true },
           { id: 'd2', x1: 502, y1: 180, x2: 564, y2: 180, label: 'API HTTP', dashed: true },
-          { id: 'd3', x1: 744, y1: 316, x2: 744, y2: 344, label: 'SQL · 5432', dashed: true },
+          { id: 'd3', x1: 744, y1: 316, x2: 744, y2: 344, label: 'SQL Порт 5432', dashed: true },
           { id: 'd4', x1: 564, y1: 396, x2: 186, y2: 350, waypoints: [[360, 396], [360, 350]], label: 'Бэкапы и WAL', dashed: true },
         ],
       };
@@ -917,62 +937,64 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
           { id: 'u4', x1: 665, y1: 178, x2: 400, y2: 235, waypoints: [[665, 205], [400, 205]], label: 'Списание химии' },
           { id: 'u5', x1: 510, y1: 314, x2: 560, y2: 314 },
           { id: 'u6', x1: 240, y1: 314, x2: 665, y2: 393, waypoints: [[265, 314], [265, 398], [665, 398]], label: 'Итоги смены' },
-          { id: 'u7', x1: 665, y1: 393, x2: 510, y2: 490, waypoints: [[665, 490]] },
+          { id: 'u7', x1: 665, y1: 393, x2: 510, y2: 490, waypoints: [[665, 490]], label: 'Настройка услуг', labelDx: -8 },
         ],
       };
     }
 
     case 'fig16_teams': {
       const nodes: DrawioNode[] = [
-        { id: 'pm', label: 'Руководитель проекта / системный аналитик\nФормирует требования, приоритеты и принимает результаты', x: 260, y: 16, w: 400, h: 60, shape: 'rect', fill: DIAGRAM_PALETTE.frameInnerFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true },
+        { id: 'pm', label: 'Руководитель проекта / системный аналитик\nФормирует требования, приоритеты и принимает результаты', x: 240, y: 16, w: 500, h: 64, shape: 'rect', fill: DIAGRAM_PALETTE.frameInnerFill, stroke: DIAGRAM_PALETTE.frameStroke, bold: true, fontSize: 10.5 },
         ...TEAM_UNITS.map((t, idx) => ({
           id: t.id,
-          label: `${t.name}\n${t.shortTitle}`,
-          x: idx === 0 ? 40 : 496,
-          y: 120,
-          w: 384,
-          h: 52,
+          label: `${t.name} (${t.size})\n${t.shortTitle}`,
+          x: idx === 0 ? 36 : 524,
+          y: 122,
+          w: 420,
+          h: 54,
           shape: 'rect' as NodeShape,
           fill: DIAGRAM_PALETTE.actorFill,
           stroke: DIAGRAM_PALETTE.actorStroke,
           bold: true,
+          fontSize: 11,
         })),
         ...TEAM_UNITS.flatMap((t, tIdx) => {
           const blocks = BBW_BLOCKS.filter((b) => t.ownedBlocks.includes(b.id));
           return blocks.map((blk, bIdx) => ({
             id: `tb_${blk.id}`,
             label: `${blk.num}. ${blk.name}`,
-            x: (tIdx === 0 ? 52 : 508),
-            y: 188 + bIdx * 48,
-            w: 360,
+            x: (tIdx === 0 ? 48 : 536),
+            y: 192 + bIdx * 48,
+            w: 396,
             h: 38,
             shape: 'rect' as NodeShape,
             fill: DIAGRAM_PALETTE.moduleFill,
             stroke: DIAGRAM_PALETTE.moduleStroke,
             bold: true,
+            fontSize: 10.5,
           }));
         }),
         ...SHARED_SPECIALISTS.map((sp, i) => ({
           id: `sp_${i}`,
-          label: `${sp.role}\n${sp.desc.slice(0, 48)}`,
-          x: 32 + i * 296,
-          y: 358,
-          w: 270,
-          h: 52,
+          label: `${sp.role}\n${sp.desc.split(':')[0].trim()}`,
+          x: 28 + i * 314,
+          y: 356,
+          w: 296,
+          h: 58,
           shape: 'rect' as NodeShape,
           fill: DIAGRAM_PALETTE.extFill,
           stroke: DIAGRAM_PALETTE.extStroke,
-          bold: true,
+          bold: false,
           fontSize: 9.8,
         })),
       ];
       return {
         name: '16. Организация команд',
-        width: 920, height: 428,
+        width: 980, height: 444,
         nodes,
         edges: [
-          { id: 't1', x1: 380, y1: 76, x2: 232, y2: 120, waypoints: [[380, 96], [232, 96]], label: 'Приоритеты' },
-          { id: 't2', x1: 540, y1: 76, x2: 688, y2: 120, waypoints: [[540, 96], [688, 96]], label: 'Приоритеты' },
+          { id: 't1', x1: 390, y1: 80, x2: 246, y2: 122, waypoints: [[390, 100], [246, 100]], label: 'Приоритеты' },
+          { id: 't2', x1: 590, y1: 80, x2: 734, y2: 122, waypoints: [[590, 100], [734, 100]], label: 'Приоритеты' },
         ],
       };
     }
@@ -980,33 +1002,33 @@ function buildDrawioSpec(id: DrawioDiagramId): DrawioSpec {
     case 'fig17_roadmap':
       return {
         name: '17. План внедрения',
-        width: 980, height: 390,
+        width: 1120, height: 390,
         nodes: [
           ...MILESTONES.map((ms, i) => ({
             id: ms.id,
-            label: `${ms.plateau}\n${ms.timeframe}`,
-            x: 14 + i * 160,
-            y: 44,
-            w: 136,
-            h: 64,
+            label: [...wrapTextLines(ms.plateau, 20, 2), ms.timeframe].join('\n'),
+            x: 16 + i * 184,
+            y: 36,
+            w: 162,
+            h: 74,
             shape: 'rect' as NodeShape,
             fill: ms.isMvp ? DIAGRAM_PALETTE.moduleFill : DIAGRAM_PALETTE.frameFill,
             stroke: ms.isMvp ? DIAGRAM_PALETTE.moduleStroke : DIAGRAM_PALETTE.frameStroke,
             strokeWidth: ms.isMvp ? 1.8 : 1.1,
             bold: true,
-            fontSize: 9.5,
+            fontSize: 9.8,
           })),
-          { id: 'v1', label: 'Версия 1.0 · MVP (1–2 мес.)\nКаталог и версии услуг\nОнлайн-запись и 4 поста\nЗаказы, перемойки, смены, склад', x: 140, y: 148, w: 230, h: 108, shape: 'rounded', fill: DIAGRAM_PALETTE.cardFill, stroke: DIAGRAM_PALETTE.cardStroke, fontSize: 10 },
-          { id: 'v2', label: 'Версия 1.1 · Подготовка (3 мес.)\nТесты C1–C6 и 10 сессий\nПроверка 4 ролей\nNginx, PostgreSQL, WAL', x: 400, y: 148, w: 230, h: 108, shape: 'rounded', fill: DIAGRAM_PALETTE.cardFill, stroke: DIAGRAM_PALETTE.cardStroke, fontSize: 10 },
-          { id: 'v3', label: 'Версия 1.2 · Пилот (4 мес.)\nЗапуск на 1 автомойке\nОбучение и сбор правок\nПлан версии 2.0', x: 660, y: 148, w: 230, h: 108, shape: 'rounded', fill: DIAGRAM_PALETTE.cardFill, stroke: DIAGRAM_PALETTE.cardStroke, fontSize: 10 },
-          { id: 'v4', label: 'Версия 2.0 · После MVP: сеть точек · лояльность · дозаторы · мобильное приложение', x: 140, y: 290, w: 750, h: 56, shape: 'rect', fill: DIAGRAM_PALETTE.extFill, stroke: DIAGRAM_PALETTE.extStroke, dashed: true, bold: true, fontSize: 10.5 },
+          { id: 'v1', label: 'Версия 1.0 · MVP (1–2 мес.)\nКаталог и версии услуг\nОнлайн-запись и 4 поста\nЗаказы, перемойки, смены, склад', x: 140, y: 148, w: 260, h: 108, shape: 'rounded', fill: DIAGRAM_PALETTE.cardFill, stroke: DIAGRAM_PALETTE.cardStroke, fontSize: 10 },
+          { id: 'v2', label: 'Версия 1.1 · Подготовка (3 мес.)\nТесты C1–C6 и 10 сессий\nПроверка 4 ролей\nNginx, PostgreSQL, WAL', x: 430, y: 148, w: 260, h: 108, shape: 'rounded', fill: DIAGRAM_PALETTE.cardFill, stroke: DIAGRAM_PALETTE.cardStroke, fontSize: 10 },
+          { id: 'v3', label: 'Версия 1.2 · Пилот (4 мес.)\nЗапуск на 1 автомойке\nОбучение и сбор правок\nПлан версии 2.0', x: 720, y: 148, w: 260, h: 108, shape: 'rounded', fill: DIAGRAM_PALETTE.cardFill, stroke: DIAGRAM_PALETTE.cardStroke, fontSize: 10 },
+          { id: 'v4', label: 'Версия 2.0 · После MVP: сеть точек · лояльность · дозаторы · мобильное приложение', x: 140, y: 290, w: 840, h: 56, shape: 'rect', fill: DIAGRAM_PALETTE.extFill, stroke: DIAGRAM_PALETTE.extStroke, dashed: true, bold: true, fontSize: 10.5 },
         ],
         edges: MILESTONES.slice(0, -1).map((ms, i) => ({
           id: `rm_${i}`,
-          x1: 14 + i * 160 + 136,
-          y1: 76,
-          x2: 14 + (i + 1) * 160,
-          y2: 76,
+          x1: 16 + i * 184 + 162,
+          y1: 73,
+          x2: 16 + (i + 1) * 184,
+          y2: 73,
           stroke: DIAGRAM_PALETTE.edge,
         })),
       };

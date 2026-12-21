@@ -16,7 +16,6 @@ import {
 } from 'docx';
 import {
   BBW_BLOCKS,
-  DELTA_EXAMPLES,
   DEPLOYMENT_ENV_TABLE,
   DEPLOYMENT_NODES,
   DOMAIN_TERMS,
@@ -26,7 +25,6 @@ import {
   MVP_IN_LIST,
   MVP_OUT_LIST,
   QUALITY_BRANCHES,
-  QUALITY_CONFLICTS,
   SCENARIO_BLOCK_MAPPING,
   SCENARIOS,
   SECTION8_BOUNDARIES,
@@ -419,21 +417,12 @@ async function buildSectionContent(
           ['Пр.', 'Атрибут качества', 'Владелец нормы', 'Критерий приёмки', 'Как проверить'],
           QUALITY_BRANCHES.map((q) => [
             String(q.priority),
-            `${q.name} (${q.isoCategory})`,
+            q.name,
             q.normOwner,
             q.metric,
             q.verification,
           ]),
           [7, 21, 18, 27, 27]
-        )
-      );
-      out.push(
-        ...makeTable(
-          counters,
-          'Разрешение конфликтов атрибутов качества',
-          ['Конфликт', 'Решение', 'Механизм'],
-          QUALITY_CONFLICTS.map((c) => [c.pair, c.decision, c.mechanism]),
-          [28, 36, 36]
         )
       );
       break;
@@ -567,15 +556,9 @@ async function buildSectionContent(
           [22, 46, 32]
         )
       );
-      out.push(
-        ...makeTable(
-          counters,
-          'Примеры исправлений закрытой смены через дельта-проводки (неизменяемость истории; для базового MVP достаточно обычной оплаты, закрытия смены и журнала операций)',
-          ['Дата факта', 'Дата рег.', 'Период', 'Событие', 'Дельта'],
-          DELTA_EXAMPLES.map((d) => [d.factDate, d.regDate, d.period, d.event, d.delta]),
-          [16, 16, 18, 34, 16]
-        )
-      );
+      out.push(bodyParagraph('Остатки — для текущего контроля (сколько химии на складе, сколько наличных в кассе).'));
+      out.push(bodyParagraph('Обороты — для сменных итогов (С4) и отчётов владельца (С6): выручка за период, расход материалов, начисления.'));
+      out.push(bodyParagraph('История — для разбора расхождений (С4, С5): кто и когда внёс операцию.'));
       break;
 
     case 's13':
@@ -623,7 +606,7 @@ async function buildSectionContent(
         )
       );
       out.push(h2('Общие компетенции (совмещаются участниками команд)'));
-      out.push(bodyParagraph('Итоговый состав разработки MVP — 4 человека в 2 командах по 2 участника. Указанные ниже компетенции распределяются и совмещаются внутри этих команд.'));
+      out.push(bodyParagraph('Итоговый состав разработки MVP — 2 человека в 2 командах по 1 участнику. Указанные ниже компетенции распределяются и совмещаются внутри этих команд.'));
       SHARED_SPECIALISTS.forEach((sp) => out.push(bodyParagraph(`${sp.role}: ${sp.desc}`)));
       out.push(
         ...makeTable(

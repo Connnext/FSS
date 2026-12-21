@@ -249,7 +249,23 @@ export async function renderSpecToPngBytes(
       if (e.endArrow !== 'none' && pts.length >= 2) {
         const prev = pts[pts.length - 2];
         const last = pts[pts.length - 1];
-        drawArrowHead(ctx, prev[0], prev[1], last[0], last[1], DIAGRAM_PALETTE.edge);
+        if (e.endArrow === 'open') {
+          const angle = Math.atan2(last[1] - prev[1], last[0] - prev[0]);
+          const len = 8;
+          ctx.save();
+          ctx.translate(last[0], last[1]);
+          ctx.rotate(angle);
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(-len, -4);
+          ctx.lineTo(0, 0);
+          ctx.lineTo(-len, 4);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          drawArrowHead(ctx, prev[0], prev[1], last[0], last[1], strokeColor);
+        }
       }
 
       if (e.label) {
@@ -257,13 +273,13 @@ export async function renderSpecToPngBytes(
         const lx = (pts[midIdx - 1][0] + pts[midIdx][0]) / 2 + (e.labelDx ?? 0);
         const ly = (pts[midIdx - 1][1] + pts[midIdx][1]) / 2 + (e.labelDy ?? 0);
         const lines = e.label.split('\n');
-        const lh = 12;
+        const lh = 11.5;
         ctx.font = '400 9.5px Arial, "Segoe UI", "DejaVu Sans", sans-serif';
         const maxMeasured = lines.reduce((m, ln) => Math.max(m, ctx.measureText(ln).width), 0);
-        const labelW = Math.min(270, Math.max(46, maxMeasured + 12));
-        const labelH = lines.length * lh + 6;
+        const labelW = Math.min(280, Math.max(36, maxMeasured + 8));
+        const labelH = lines.length * lh + 2;
         ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
-        drawRoundedRectPath(ctx, lx - labelW / 2, ly - labelH / 2, labelW, labelH, 3);
+        drawRoundedRectPath(ctx, lx - labelW / 2, ly - labelH / 2, labelW, labelH, 2);
         ctx.fill();
         ctx.fillStyle = '#1E293B';
         ctx.textAlign = 'center';
